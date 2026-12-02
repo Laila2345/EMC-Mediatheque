@@ -1,0 +1,184 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Espace bibliothécaire{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-1">Espace bibliothécaire</h1>
+            <p class="text-muted mb-0">Gestion des emprunts et des réservations</p>
+        </div>
+        <span class="badge bg-primary">Bibliothécaire</span>
+    </div>
+
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted">Emprunts actifs</div>
+                    <div class="display-6 fw-bold">{{ activeLoansCount }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted">Emprunts en retard</div>
+                    <div class="display-6 fw-bold text-danger">{{ overdueCount }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted">Réservations à traiter</div>
+                    <div class="display-6 fw-bold">{{ reservationsCount }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h2 class="h5 mb-0">Emprunts en cours et en retard</h2>
+        </div>
+        <div class="card-body">
+            {% if loans is empty %}
+                <p class="text-muted mb-0">Aucun emprunt actif.</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>N°</th>
+                                <th>Membre</th>
+                                <th>Ouvrage</th>
+                                <th>Exemplaire</th>
+                                <th>Date d'emprunt</th>
+                                <th>Date limite</th>
+                                <th>État</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for loan in loans %}
+                            {% set overdue = loan.dueDate and loan.dueDate < date() %}
+                            <tr>
+                                <td>#{{ loan.id }}</td>
+                                <td>
+                                    {% if loan.member %}
+                                        {{ loan.member.firstName }} {{ loan.member.lastName }}
+                                        <br><small class="text-muted">{{ loan.member.memberNumber }}</small>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if loan.copy and loan.copy.edition and loan.copy.edition.work %}
+                                        {{ loan.copy.edition.work.title }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ loan.copy ? loan.copy.inventorycode : '-' }}</td>
+                                <td>{{ loan.loanDate ? loan.loanDate|date('d/m/Y') : '-' }}</td>
+                                <td class="{{ overdue ? 'text-danger fw-bold' : '' }}">
+                                    {{ loan.dueDate ? loan.dueDate|date('d/m/Y') : '-' }}
+                                </td>
+                                <td>
+                                    {% if overdue %}
+                                        <span class="badge bg-danger">En retard</span>
+                                    {% else %}
+                                        <span class="badge bg-success">En cours</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form method="post"
+                                          action="{{ path('librarian_return_loan', {id: loan.id}) }}"
+                                          onsubmit="return confirm('Confirmer le retour de cet exemplaire ?');">
+                                        <input type="hidden" name="_token"
+                                               value="{{ csrf_token('return_loan_' ~ loan.id) }}">
+                                        <button class="btn btn-sm btn-primary" type="submit">
+                                            Enregistrer le retour
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h2 class="h5 mb-0">Réservations en attente et notifiées</h2>
+        </div>
+        <div class="card-body">
+            {% if reservations is empty %}
+                <p class="text-muted mb-0">Aucune réservation à afficher.</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>N°</th>
+                                <th>Membre</th>
+                                <th>Ouvrage</th>
+                                <th>Site de retrait</th>
+                                <th>Date</th>
+                                <th>Expiration</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for reservation in reservations %}
+                            <tr>
+                                <td>#{{ reservation.id }}</td>
+                                <td>
+                                    {% if reservation.member %}
+                                        {{ reservation.member.firstName }} {{ reservation.member.lastName }}
+                                        <br><small class="text-muted">{{ reservation.member.memberNumber }}</small>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if reservation.edition and reservation.edition.work %}
+                                        {{ reservation.edition.work.title }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ reservation.pickupSite ? reservation.pickupSite.name : '-' }}</td>
+                                <td>{{ reservation.createdAt ? reservation.createdAt|date('d/m/Y H:i') : '-' }}</td>
+                                <td>{{ reservation.expiresAt ? reservation.expiresAt|date('d/m/Y H:i') : '-' }}</td>
+                                <td>
+                                    {% if reservation.status == 'NOTIFIEE' %}
+                                        <span class="badge bg-info text-dark">Notifiée</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

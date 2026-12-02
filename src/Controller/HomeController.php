@@ -2,15 +2,52 @@
 
 namespace App\Controller;
 
+use App\Entity\Work;
+use App\Repository\WorkRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 
 final class HomeController extends AbstractController
 {
     #[Route('/', name: 'app_home')]
-    public function index(): Response
+    #[Route('/catalogue', name: 'app_catalogue')]
+    public function index(Request $request, WorkRepository $repository): Response
     {
-        return $this->render('home/index.html.twig');
+        $search = trim($request->query->get('q', ''));
+
+        $qb = $repository->createQueryBuilder('w')
+            ->leftJoin('w.workContributors', 'wc')
+            ->leftJoin('wc.contributor', 'c')
+            ->addSelect('wc', 'c')
+            ->distinct()
+            ->orderBy('w.title', 'ASC')
+            ->setMaxResults(60);
+
+        if ($search !== '') {
+            $qb->andWhere(
+                'LOWER(w.title) LIKE :term
+                OR LOWER(w.subtitle) LIKE :term
+                OR LOWER(w.description) LIKE :term
+                OR LOWER(w.documentType) LIKE :term
+                OR LOWER(CONCAT(c.firstName, \' \', c.lastName)) LIKE :term'
+            )->setParameter('term', '%' . mb_strtolower($search) . '%');
+        }
+
+        $works = $qb->getQuery()->getResult();
+
+        return $this->render('home/index.html.twig', [
+            'works' => $works,
+            'search' => $search,
+        ]);
+    }
+
+    #[Route('/ouvrage/{id}', name: 'app_work_show', requirements: ['id' => '\d+'])]
+    public function show(Work $work): Response
+    {
+        return $this->render('home/show.html.twig', [
+            'work' => $work,
+        ]);
     }
 }

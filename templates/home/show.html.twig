@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ work.title }} | Médiathèque{% endblock %}
+
+{% block body %}
+<a href="{{ path('app_catalogue') }}" class="text-success fw-semibold">← Retour au catalogue</a>
+
+<div class="row g-5 mt-2">
+    <div class="col-md-4">
+        {% set cover = null %}
+        {% for edition in work.editions %}
+            {% if cover is null and edition.coverUrl %}
+                {% set cover = edition.coverUrl %}
+            {% endif %}
+        {% endfor %}
+        <div class="cover rounded-4" style="height:430px">
+            {% if cover %}
+                <img src="{{ cover }}" alt="Couverture de {{ work.title }}">
+            {% else %}
+                <div class="cover-placeholder">📖</div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-8">
+        <span class="badge bg-success-subtle text-success">{{ work.documentType }}</span>
+        <h1 class="mt-3" style="font-family:'Playfair Display',serif">{{ work.title }}</h1>
+        {% if work.subtitle %}
+            <h5 class="text-secondary">{{ work.subtitle }}</h5>
+        {% endif %}
+        <p class="muted">Année de publication : {{ work.originalPublicationYear ?? 'Non renseignée' }}</p>
+
+        <h5 class="mt-4">À propos de cet ouvrage</h5>
+        <p>{{ work.description ?: 'Aucune description disponible pour le moment.' }}</p>
+
+        <h5 class="mt-4">Auteurs et contributeurs</h5>
+        {% if work.workContributors is not empty %}
+            <ul>
+                {% for contribution in work.workContributors %}
+                    <li>{{ contribution.contributor.firstName }} {{ contribution.contributor.lastName }} — {{ contribution.role }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="muted">Aucun contributeur renseigné.</p>
+        {% endif %}
+
+        <h5 class="mt-4">Éditions et disponibilité</h5>
+        {% for edition in work.editions %}
+            {% set available = 0 %}
+            {% for copy in edition.copies %}
+                {% if copy.status == 'DISPONIBLE' %}
+                    {% set available = available + 1 %}
+                {% endif %}
+            {% endfor %}
+            <div class="bg-white border rounded-3 p-3 mb-2">
+                <div class="fw-bold">{{ edition.publisher ?? 'Éditeur non renseigné' }}</div>
+                <div class="small muted">ISBN : {{ edition.isbn ?? 'Non renseigné' }} · {{ edition.publicationYear ?? 'Année inconnue' }}</div>
+                <div class="mt-2 {{ available > 0 ? 'text-success' : 'text-danger' }}">
+                    {{ available }} exemplaire(s) disponible(s)
+                </div>
+            </div>
+        {% else %}
+            <p class="muted">Aucune édition enregistrée.</p>
+        {% endfor %}
+
+        {% if not app.user %}
+            <div class="alert alert-light border mt-4">
+                Connectez-vous pour accéder à votre espace membre et gérer vos réservations.
+                <a href="{{ path('app_login') }}" class="fw-bold text-success">Se connecter</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

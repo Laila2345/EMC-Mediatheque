@@ -1,0 +1,81 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Tableau de bord{% endblock %}
+
+{% block main %}
+<div class="row g-3">
+
+    <div class="col-md-3">
+        <div class="card border-primary shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Ouvrages</h6>
+                <h2>{{ stats.works }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-info shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Editions</h6>
+                <h2>{{ stats.editions }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-secondary shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Exemplaires</h6>
+                <h2>{{ stats.copies }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-success shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Exemplaires disponibles</h6>
+                <h2>{{ stats.availableCopies }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-success shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Membres actifs</h6>
+                <h2>{{ stats.activeMembers }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-primary shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Emprunts en cours</h6>
+                <h2>{{ stats.activeLoans }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-warning shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Reservations en attente</h6>
+                <h2>{{ stats.pendingReservations }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Amendes impayees</h6>
+                <h2>{{ stats.unpaidFines }}</h2>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

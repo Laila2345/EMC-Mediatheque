@@ -1,0 +1,138 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon espace - Médiathèque{% endblock %}
+
+{% block body %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="text-primary fw-semibold">ESPACE PERSONNEL</span>
+        <h1 class="fw-bold mt-2">Bonjour {{ member.firstName }} {{ member.lastName }} !</h1>
+        <p class="text-muted">Bienvenue dans votre espace membre.</p>
+    </div>
+
+    <div class="row g-3 mb-5">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <div class="text-muted">Emprunts</div>
+                <div class="display-5 fw-bold">{{ loans|length }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <div class="text-muted">Réservations</div>
+                <div class="display-5 fw-bold">{{ reservations|length }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <div class="text-muted">Abonnements</div>
+                <div class="display-5 fw-bold">{{ subscriptions|length }}</div>
+            </div>
+        </div>
+    </div>
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-3">Mes informations</h2>
+            <p><strong>Numéro membre :</strong> {{ member.memberNumber }}</p>
+            <p><strong>Nom :</strong> {{ member.firstName }} {{ member.lastName }}</p>
+            <p><strong>Email :</strong> {{ app.user.email }}</p>
+            <p><strong>Téléphone :</strong> {{ member.phone ?: 'Non renseigné' }}</p>
+            <p class="mb-0"><strong>Statut :</strong>
+                {% if member.isActive %}
+                    <span class="badge bg-success">Actif</span>
+                {% else %}
+                    <span class="badge bg-danger">Inactif</span>
+                {% endif %}
+            </p>
+        </div>
+    </section>
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-3">Mes emprunts</h2>
+            {% if loans is empty %}
+                <p class="text-muted mb-0">Vous n'avez aucun emprunt.</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Ouvrage</th><th>Date d'emprunt</th><th>Date limite</th><th>Statut</th><th>Amende</th></tr></thead>
+                        <tbody>
+                        {% for loan in loans %}
+                            <tr>
+                                <td>{{ loan.copy.edition.work.title }}</td>
+                                <td>{{ loan.loanDate ? loan.loanDate|date('d/m/Y') : '-' }}</td>
+                                <td>{{ loan.dueDate ? loan.dueDate|date('d/m/Y') : '-' }}</td>
+                                <td><span class="badge bg-secondary">{{ loan.status }}</span></td>
+                                <td>
+                                    {% if loan.fine %}
+                                        {{ loan.fine.amount }} DH ({{ loan.fine.status }})
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-3">Mes réservations</h2>
+            {% if reservations is empty %}
+                <p class="text-muted mb-0">Vous n'avez aucune réservation.</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Ouvrage</th><th>Date</th><th>Lieu de retrait</th><th>Statut</th><th>Expiration</th></tr></thead>
+                        <tbody>
+                        {% for reservation in reservations %}
+                            <tr>
+                                <td>{{ reservation.edition.work.title }}</td>
+                                <td>{{ reservation.createdAt|date('d/m/Y') }}</td>
+                                <td>{{ reservation.pickupSite ? reservation.pickupSite.name : '-' }}</td>
+                                <td><span class="badge bg-info text-dark">{{ reservation.status }}</span></td>
+                                <td>{{ reservation.expiresAt ? reservation.expiresAt|date('d/m/Y H:i') : '-' }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h2 class="h4 fw-bold mb-3">Mes abonnements</h2>
+            {% if subscriptions is empty %}
+                <p class="text-muted mb-0">Aucun abonnement enregistré.</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Formule</th><th>Début</th><th>Fin</th><th>Statut</th></tr></thead>
+                        <tbody>
+                        {% for subscription in subscriptions %}
+                            <tr>
+                                <td>{{ subscription.plan.name }}</td>
+                                <td>{{ subscription.startDate|date('d/m/Y') }}</td>
+                                <td>{{ subscription.endDate|date('d/m/Y') }}</td>
+                                <td><span class="badge bg-secondary">{{ subscription.status }}</span></td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="text-end">
+        <a href="{{ path('app_catalogue') }}" class="btn btn-primary">Découvrir le catalogue</a>
+    </div>
+</div>
+{% endblock %}

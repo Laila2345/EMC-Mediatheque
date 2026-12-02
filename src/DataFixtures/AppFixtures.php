@@ -36,14 +36,14 @@ class AppFixtures extends Fixture
         // 1. Les deux mÃƒÂ©diathÃƒÂ¨ques
         $site1 = (new LibrarySite())
             ->setCode('MED-AGA-01')
-            ->setName('MÃƒÂ©diathÃƒÂ¨que Centrale')
+            ->setName('Médiathèque Centrale')
             ->setAddress('Avenue Hassan II')
             ->setCity('Agadir')
             ->setIsActive(true);
 
         $site2 = (new LibrarySite())
             ->setCode('MED-AGA-02')
-            ->setName('MÃƒÂ©diathÃƒÂ¨que Al Qods')
+            ->setName('Médiathèque Al Qods')
             ->setAddress('Quartier Al Qods')
             ->setCity('Agadir')
             ->setIsActive(true);
@@ -56,7 +56,7 @@ class AppFixtures extends Fixture
         $plans = [];
 
         $planData = [
-            ['DÃƒÂ©couverte', 2, 14, 0, '1.00'],
+            ['Découverte', 2, 14, 0, '1.00'],
             ['Standard', 5, 21, 1, '1.50'],
             ['Premium', 10, 30, 2, '2.00'],
         ];
