@@ -1,0 +1,62 @@
+﻿# Décisions de conception — Réseau de médiathèques
+
+**Date : 2 décembre 2026**
+
+## 1. Deux éditions d'un même roman sont-elles la même œuvre ?
+
+**Décision : oui, si elles représentent le même contenu intellectuel.**
+
+Une œuvre représente le contenu intellectuel indépendamment de sa publication. Plusieurs éditions peuvent donc être rattachées à une même œuvre.
+
+Chaque édition possède ses propres informations : ISBN, éditeur, année de publication, langue et format.
+
+Une adaptation qui constitue une nouvelle création intellectuelle sera représentée comme une œuvre distincte.
+
+**Justification :** cette séparation évite de dupliquer les œuvres dans le catalogue et permet de regrouper les différentes éditions d'un même contenu.
+
+## 2. Un adhérent peut-il réserver un document disponible uniquement dans l'autre site ?
+
+**Décision : oui.**
+
+Le réseau possède un catalogue commun. Un adhérent peut réserver une édition et choisir son site de retrait.
+
+Si un exemplaire est disponible uniquement dans l'autre médiathèque, un transfert intersite peut être organisé vers le site de retrait.
+
+**Justification :** cette règle permet de mutualiser les collections des deux établissements et d'améliorer le service aux adhérents.
+
+## 3. Combien de temps un document réservé reste-t-il mis de côté ?
+
+**Décision : 48 heures après la notification de disponibilité à l'adhérent.**
+
+À l'expiration de ce délai, la réservation passe au statut expiré. Le prochain adhérent de la file d'attente peut alors être servi.
+
+**Justification :** ce délai laisse à l'adhérent le temps de venir récupérer le document tout en évitant de bloquer inutilement les exemplaires.
+
+## 4. Comment représenter les auteurs multiples, les traducteurs et les illustrateurs ?
+
+**Décision : utiliser une entité Contributor et des associations portant un rôle.**
+
+Une œuvre peut être associée à plusieurs contributeurs. Les rôles possibles comprennent notamment auteur, traducteur et illustrateur.
+
+Les crédits propres à une édition peuvent également être enregistrés au niveau de cette édition.
+
+**Justification :** cette conception permet de représenter les collaborations et les différents rôles sans limiter le catalogue à un seul auteur.
+
+## 5. Que faire lorsque Open Library renvoie des données incomplètes ou différentes du catalogue ?
+
+**Décision : utiliser Open Library comme source de préremplissage, avec validation humaine.**
+
+- Les informations absentes restent non renseignées jusqu'à leur vérification.
+- Les données déjà présentes dans le catalogue ne sont pas écrasées automatiquement.
+- Le bibliothécaire peut comparer les informations et choisir de les compléter ou de les corriger.
+- Les identifiants externes utiles sont conservés pour retrouver la fiche source.
+
+**Justification :** les données externes peuvent être incomplètes ou différentes de celles validées par le réseau. La validation humaine protège la qualité et la cohérence du catalogue.
+
+## 6. Règles complémentaires
+
+- Les réservations sont traitées dans l'ordre chronologique.
+- Une prolongation est autorisée uniquement si aucune réservation en attente ne concerne l'édition.
+- Un exemplaire ne peut avoir qu'un seul emprunt actif à la fois.
+- Les pénalités et les transferts sont historisés.
+- Les règles de prêt dépendent de la formule d'abonnement applicable au moment de l'emprunt.
