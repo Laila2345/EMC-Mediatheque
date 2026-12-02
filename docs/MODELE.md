@@ -11,7 +11,8 @@
 - **EditionContributor** : associe un contributeur à une édition avec son rôle.
 - **User** : représente un compte utilisateur et ses rôles.
 - **Member** : représente un adhérent du réseau.
-- **Subscription** : définit les droits et les limites de prêt.
+- **SubscriptionPlan** : définit les paramètres d'une formule (nombre maximal de prêts, durée, renouvellements et pénalité journalière).
+- **Subscription** : rattache un adhérent à une formule pendant une période donnée.
 - **Loan** : représente un emprunt.
 - **Reservation** : représente une réservation.
 - **Fine** : représente une pénalité.
@@ -30,6 +31,7 @@
 - Un **Loan** peut générer une **Fine**.
 - Un **Copy** peut faire l'objet de plusieurs **InterSiteTransfer**.
 - Un **Member** peut avoir plusieurs **Subscription** au cours du temps.
+- Un **SubscriptionPlan** peut être associé à plusieurs **Subscription** ; chaque abonnement utilise une seule formule.
 - Un **User** peut être associé à un **Member**. Les comptes du personnel peuvent exister sans adhérent associé.
 
 ## 3. Diagramme des relations
@@ -49,6 +51,7 @@ erDiagram
     EDITION ||--o{ RESERVATION : concerne
     LIBRARY_SITE ||--o{ RESERVATION : retrait
     MEMBER ||--o{ SUBSCRIPTION : possede
+    SUBSCRIPTION_PLAN ||--o{ SUBSCRIPTION : definit
     LOAN ||--o| FINE : genere
     COPY ||--o{ INTER_SITE_TRANSFER : transporte
     LIBRARY_SITE ||--o{ INTER_SITE_TRANSFER : origine

@@ -29,11 +29,15 @@ class LibrarianFixtures extends Fixture implements FixtureGroupInterface
             return;
         }
 
-        $user = new User();
+        $password = $_ENV['DEMO_LIBRARIAN_PASSWORD'] ?? $_SERVER['DEMO_LIBRARIAN_PASSWORD'] ?? '';
+        if ($password === '') {
+            throw new \RuntimeException('DEMO_LIBRARIAN_PASSWORD must be defined in .env.');
+        }
+        $user = $existing ?? new User();
         $user->setEmail('bibliothecaire@example.com');
         $user->setRoles(['ROLE_LIBRARIAN']);
         $user->setPassword(
-            $this->passwordHasher->hashPassword($user, 'Biblio2026!ChangeMe')
+            $this->passwordHasher->hashPassword($user, $password)
         );
 
         $manager->persist($user);

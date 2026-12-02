@@ -29,12 +29,16 @@ class AdminFixtures extends Fixture implements FixtureGroupInterface
             $user = new User();
         }
 
+        $password = $_ENV['DEMO_ADMIN_PASSWORD'] ?? $_SERVER['DEMO_ADMIN_PASSWORD'] ?? '';
+        if ($password === '') {
+            throw new \RuntimeException('DEMO_ADMIN_PASSWORD doit être définie dans .env.');
+        }
         $user->setEmail('admin@example.com');
         $user->setRoles(['ROLE_ADMIN']);
         $user->setPassword(
             $this->passwordHasher->hashPassword(
                 $user,
-                'Admin2026!ChangeMe'
+                $password
             )
         );
 

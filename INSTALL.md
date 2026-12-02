@@ -1,240 +1,104 @@
-# Guide d'installation — EMC-Mediatheque
+# Installation — EMC-Mediatheque
 
-
-
-## 1. Présentation
-
-
-
-EMC-Mediatheque est une application web de gestion d'un réseau de médiathèques.
-
-
-
-**Technologies :**
-
-- Symfony 7.4
-
-- PHP 8.4
-
-- MySQL 8
-
-- Doctrine ORM
-
-- EasyAdmin
-
-- Docker et Docker Compose
-
-
-
-## 2. Prérequis
-
-
-
-- Windows, Linux ou macOS
-
-- Docker Desktop (ou Docker Engine)
-
-- Docker Compose
+## 1. Prerequis
 
 - Git
+- Docker Desktop
+- Docker Compose
 
-
-
-## 3. Récupération du projet
-
-
+## 2. Recuperer le projet
 
 ```bash
-
-git clone URL\_DU\_DEPOT
-
+git clone https://github.com/Laila2345/EMC-Mediatheque.git
 cd EMC-Mediatheque
-
 ```
 
+## 3. Configurer l'environnement
 
-
-Remplacer `URL\_DU\_DEPOT` par l'adresse du dépôt GitHub.
-
-
-
-## 4. Configuration
-
-
-
-Créer le fichier `.env` à partir du modèle :
-
-
+Copier le fichier exemple :
 
 ```powershell
-
 Copy-Item .env.example .env
-
 ```
 
+Ouvrir `.env` et renseigner les variables suivantes :
 
+```dotenv
+APP_ENV=dev
+APP_SECRET=remplacer_par_une_cle_secrete_longue
+MYSQL_VERSION=8.0
+MYSQL_DATABASE=mediatheque
+MYSQL_USER=app
+MYSQL_PASSWORD=MediathequeDb2026!
+MYSQL_ROOT_PASSWORD=RootMediatheque2026!
+DEMO_ADMIN_PASSWORD=Mediatheque2026!Admin
+DEMO_LIBRARIAN_PASSWORD=Biblio2026!Demo
+DEMO_MEMBER_PASSWORD=Membre2026!Demo
+```
 
-Configurer les variables `APP\_SECRET`, `MYSQL\_DATABASE`, `MYSQL\_USER`, `MYSQL\_PASSWORD` et `MYSQL\_ROOT\_PASSWORD`.
+Conserver les autres paramètres de `.env.example`.
+Utiliser le même MYSQL_PASSWORD que celui indiqué dans DATABASE_URL si cette variable est conservée dans le fichier.
 
-
-
-Ne jamais publier le fichier `.env` sur GitHub.
-
-
-
-## 5. Démarrage
-
-
+## 4. Construire et démarrer les conteneurs
 
 ```bash
-
 docker compose up -d --build
-
-docker compose ps
-
 ```
 
-
-
-## 6. Dépendances
-
-
+Vérifier leur état :
 
 ```bash
+docker compose ps
+```
 
+## 5. Installer les dépendances PHP
+
+```bash
 docker compose exec app composer install
-
 ```
 
-
-
-## 7. Migrations
-
-
+## 6. Créer la structure de la base de données
 
 ```bash
-
 docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
-
 ```
 
+## 7. Charger les données de démonstration
 
-
-## 8. Données de démonstration
-
-
-
-Sur une base neuve uniquement :
-
-
+Sur une base neuve uniquement, exécuter les commandes dans cet ordre :
 
 ```bash
+docker compose exec app php bin/console doctrine:fixtures:load --group=default --no-interaction
 
-docker compose exec app php bin/console doctrine:fixtures:load --no-interaction
+docker compose exec app php bin/console doctrine:fixtures:load --group=admin --append --no-interaction
 
+docker compose exec app php bin/console doctrine:fixtures:load --group=librarian --append --no-interaction
+
+docker compose exec app php bin/console doctrine:fixtures:load --group=demo_accounts --append --no-interaction
 ```
 
+Attention : le chargement du groupe default sans --append peut supprimer les données déjà présentes dans la base. Ne pas relancer cette étape sur une base contenant des données à conserver.
 
+## 8. Accéder à l'application
 
-**Attention :** cette commande peut supprimer les données existantes. Ne pas l'exécuter sur une base contenant des données à conserver.
+Ouvrir dans le navigateur :
 
+http://localhost:8000/login
 
+## 9. Comptes de démonstration
 
-## 9. Accès à l'application
-
-
-
-- Application : http://localhost:8000
-
-- Catalogue : http://localhost:8000/index.php/catalogue
-
-- Connexion : http://localhost:8000/index.php/login
-
-- Administration : http://localhost:8000/index.php/admin
-
-- Espace adhérent : http://localhost:8000/index.php/mon-espace
-
-- Espace bibliothécaire : http://localhost:8000/index.php/bibliothecaire
-
-
-
-## 10. Comptes de démonstration
-
-
-
-Après chargement des fixtures :
-
-
-
-| Profil | Identifiant | Mot de passe |
-
+| Rôle | E-mail | Mot de passe |
 |---|---|---|
+| Administrateur | admin@example.com | Mediatheque2026!Admin |
+| Bibliothécaire | bibliothecaire@example.com | Biblio2026!Demo |
+| Membre | membre001@example.com | Membre2026!Demo |
 
-| Administrateur | admin@example.com | Admin2026!ChangeMe |
+Les mots de passe correspondent aux variables DEMO_* configurées dans le fichier .env.
 
-| Bibliothécaire | bibliothecaire@example.com | Biblio2026!ChangeMe |
-
-| Adhérent | membre001@example.com | Password123! |
-
-
-
-Ces identifiants sont destinés à la démonstration locale.
-
-
-
-## 11. Importation Open Library
-
-
-
-L'application permet d'importer des ouvrages à partir d'un ISBN via l'API Open Library. Une connexion Internet est nécessaire.
-
-
-
-## 12. Commandes utiles
-
-
+## 10. Arrêter l'application
 
 ```bash
-
-docker compose logs -f
-
-docker compose ps
-
-docker compose exec app php bin/console doctrine:schema:validate
-
-docker compose exec app php bin/phpunit
-
 docker compose down
-
 ```
 
-
-
-Ne pas utiliser `docker compose down -v` si les données MySQL doivent être conservées.
-
-
-
-## 13. Architecture
-
-
-
-- `src/Entity` : entités métier.
-
-- `src/Repository` : accès aux données.
-
-- `src/Controller` : contrôleurs.
-
-- `src/Service` : logique métier.
-
-- `src/DataFixtures` : données de démonstration.
-
-- `migrations` : migrations de base de données.
-
-- `templates` : vues Twig.
-
-- `tests` : tests automatisés.
-
-- `docker` : configuration Docker.
-
-- `docs` : documentation technique.
-
+Pour arrêter les conteneurs sans supprimer les données MySQL, ne pas ajouter l'option -v.

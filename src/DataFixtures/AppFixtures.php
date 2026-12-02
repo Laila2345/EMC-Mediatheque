@@ -172,6 +172,10 @@ class AppFixtures extends Fixture
         }
 
         // 5. AdhÃƒÂ©rents, comptes utilisateurs et abonnements
+        $memberPassword = $_ENV['DEMO_MEMBER_PASSWORD'] ?? $_SERVER['DEMO_MEMBER_PASSWORD'] ?? '';
+        if ($memberPassword === '') {
+            throw new \RuntimeException('DEMO_MEMBER_PASSWORD doit être définie dans .env.');
+        }
         $members = [];
 
         for ($i = 1; $i <= 100; $i++) {
@@ -179,7 +183,7 @@ class AppFixtures extends Fixture
             $user->setEmail(sprintf('membre%03d@example.com', $i));
             $user->setRoles(['ROLE_MEMBER']);
             $user->setPassword(
-                $this->passwordHasher->hashPassword($user, 'Password123!')
+                $this->passwordHasher->hashPassword($user, $memberPassword)
             );
 
             $member = (new Member())
