@@ -78,4 +78,106 @@
     </div>
 
 </div>
+
+<hr class="my-4">
+
+<h4 class="mb-3">Statistiques de circulation</h4>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="card border-primary shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Taux de rotation cumulatif</h6>
+                <h2>{{ rotationRate|number_format(2, ',', ' ') }}</h2>
+                <p class="text-muted mb-0">Emprunts par exemplaire</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-info shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Total des emprunts enregistres</h6>
+                <h2>{{ stats.copies > 0 ? (rotationRate * stats.copies)|round : 0 }}</h2>
+                <p class="text-muted mb-0">Depuis le lancement du systeme</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-secondary shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Ouvrages jamais empruntes</h6>
+                <h2>{{ neverBorrowedWorks|length }}</h2>
+                <p class="text-muted mb-0">Liste limitee aux 10 premiers</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-4">
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">
+                <strong>Top 5 des ouvrages les plus empruntes</strong>
+            </div>
+            <div class="card-body">
+                {% if mostBorrowedWorks is not empty %}
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Ouvrage</th>
+                                    <th class="text-end">Emprunts</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for work in mostBorrowedWorks %}
+                                    <tr>
+                                        <td>{{ work.title }}</td>
+                                        <td class="text-end">
+                                            <strong>{{ work.loanCount }}</strong>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">Aucun emprunt enregistre.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">
+                <strong>Ouvrages jamais empruntes</strong>
+            </div>
+            <div class="card-body">
+                {% if neverBorrowedWorks is not empty %}
+                    <ul class="list-group list-group-flush">
+                        {% for work in neverBorrowedWorks %}
+                            <li class="list-group-item">
+                                {{ work.title }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <small class="text-muted">
+                        Affichage des 10 premiers ouvrages.
+                    </small>
+                {% else %}
+                    <p class="text-success mb-0">
+                        Tous les ouvrages ont deja fait l'objet d'un emprunt.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
 {% endblock %}

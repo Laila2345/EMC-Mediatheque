@@ -33,9 +33,11 @@ class DashboardController extends AbstractDashboardController
     {
         $this->em = $em;
     }
+
     public function index(): Response
     {
         $em = $this->em;
+
         $stats = [
             'works' => $em->getRepository(Work::class)->count([]),
             'editions' => $em->getRepository(Edition::class)->count([]),
@@ -47,8 +49,50 @@ class DashboardController extends AbstractDashboardController
             'unpaidFines' => $em->getRepository(Fine::class)->count(['status' => 'IMPAYEE']),
         ];
 
+        // Taux de rotation cumulatif : emprunts enregistrés / exemplaires
+        $totalLoans = $em->getRepository(Loan::class)->count([]);
+        $totalCopies = $stats['copies'];
+
+        $rotationRate = $totalCopies > 0
+            ? $totalLoans / $totalCopies
+            : 0;
+
+        // Les cinq ouvrages les plus empruntés
+        $mostBorrowedWorks = $em->createQueryBuilder()
+            ->select('w.id AS id', 'w.title AS title', 'COUNT(l.id) AS loanCount')
+            ->from(Work::class, 'w')
+            ->innerJoin('w.editions', 'e')
+            ->innerJoin('e.copies', 'c')
+            ->innerJoin('c.loans', 'l')
+            ->groupBy('w.id')
+            ->orderBy('loanCount', 'DESC')
+            ->addOrderBy('w.title', 'ASC')
+            ->setMaxResults(5)
+            ->getQuery()
+            ->getArrayResult();
+
+        // Ouvrages n'ayant jamais été empruntés
+        $subQuery = $em->createQueryBuilder()
+            ->select('l2.id')
+            ->from(Loan::class, 'l2')
+            ->innerJoin('l2.copy', 'c2')
+            ->innerJoin('c2.edition', 'e2')
+            ->where('e2.work = w');
+
+        $neverBorrowedWorks = $em->createQueryBuilder()
+            ->select('w.id AS id', 'w.title AS title')
+            ->from(Work::class, 'w')
+            ->where('NOT EXISTS (' . $subQuery->getDQL() . ')')
+            ->orderBy('w.title', 'ASC')
+            ->setMaxResults(10)
+            ->getQuery()
+            ->getArrayResult();
+
         return $this->render('admin/dashboard.html.twig', [
             'stats' => $stats,
+            'rotationRate' => $rotationRate,
+            'mostBorrowedWorks' => $mostBorrowedWorks,
+            'neverBorrowedWorks' => $neverBorrowedWorks,
         ]);
     }
 
