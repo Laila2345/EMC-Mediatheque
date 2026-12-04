@@ -15,6 +15,7 @@ services:
       DATABASE_URL: "mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-ChangeMe123}@database:3306/${MYSQL_DATABASE:-mediatheque}?serverVersion=8.0&charset=utf8mb4"
       APP_ENV: dev
       APP_SECRET: ${APP_SECRET:-}
+      DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8000}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
       DEMO_LIBRARIAN_PASSWORD: ${DEMO_LIBRARIAN_PASSWORD:-}
       DEMO_MEMBER_PASSWORD: ${DEMO_MEMBER_PASSWORD:-}
