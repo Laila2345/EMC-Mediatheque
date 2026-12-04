@@ -4,11 +4,12 @@ namespace App\DataFixtures;
 
 use App\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-class DemoAccountsFixtures extends Fixture implements FixtureGroupInterface
+class DemoAccountsFixtures extends Fixture implements FixtureGroupInterface, DependentFixtureInterface
 {
     public function __construct(
         private UserPasswordHasherInterface $passwordHasher
@@ -17,7 +18,16 @@ class DemoAccountsFixtures extends Fixture implements FixtureGroupInterface
 
     public static function getGroups(): array
     {
-        return ['demo_accounts'];
+        return ['default', 'demo_accounts'];
+    }
+
+    /**
+     * Les comptes de démonstration sont créés par AppFixtures et LibrarianFixtures :
+     * ces fixtures doivent donc être chargées avant celle-ci.
+     */
+    public function getDependencies(): array
+    {
+        return [AppFixtures::class, LibrarianFixtures::class];
     }
 
     public function load(ObjectManager $manager): void

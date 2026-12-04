@@ -17,7 +17,7 @@ class AdminFixtures extends Fixture implements FixtureGroupInterface
 
     public static function getGroups(): array
     {
-        return ['admin'];
+        return ['default', 'admin'];
     }
 
     public function load(ObjectManager $manager): void

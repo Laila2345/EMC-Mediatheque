@@ -18,15 +18,25 @@ use App\Entity\User;
 use App\Entity\Work;
 use App\Entity\WorkContributor;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Faker\Factory;
 
-class AppFixtures extends Fixture
+class AppFixtures extends Fixture implements FixtureGroupInterface
 {
     public function __construct(
         private UserPasswordHasherInterface $passwordHasher
     ) {
+    }
+
+    /**
+     * Groupe « default » : chargé par la commande unique d'INSTALL.md.
+     * Sans getGroups(), --group=default ne trouvait aucune fixture.
+     */
+    public static function getGroups(): array
+    {
+        return ['default'];
     }
 
     public function load(ObjectManager $manager): void
