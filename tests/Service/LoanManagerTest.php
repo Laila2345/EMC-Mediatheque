@@ -4,6 +4,7 @@ namespace App\Tests\Service;
 
 use App\Entity\Copy;
 use App\Entity\Edition;
+use App\Entity\LibrarySite;
 use App\Entity\Loan;
 use App\Entity\Member;
 use App\Entity\Reservation;
@@ -403,4 +404,91 @@ public function testLoanCannotBeRenewedWhenCopyIsUnavailable(): void
         new \DateTimeImmutable('2026-12-02')
     );
 }
+
+    public function testReservationEntersQueueWhenNoCopyIsAvailable(): void
+    {
+        $member = $this->createMemberWithSubscription();
+        $edition = new Edition();
+
+        $reservation = $this->createManager()->reserve(
+            $member,
+            $edition,
+            new LibrarySite(),
+            new \DateTimeImmutable('2026-12-02')
+        );
+
+        self::assertSame('EN_ATTENTE', $reservation->getStatus());
+        self::assertSame($member, $reservation->getMember());
+        self::assertTrue($member->getReservations()->contains($reservation));
+    }
+
+    public function testMemberCannotReserveTheSameEditionTwice(): void
+    {
+        $member = $this->createMemberWithSubscription();
+        $edition = new Edition();
+        $manager = $this->createManager();
+        $date = new \DateTimeImmutable('2026-12-02');
+
+        $manager->reserve($member, $edition, new LibrarySite(), $date);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Vous avez déjà une réservation en cours pour cette édition.');
+
+        $manager->reserve($member, $edition, new LibrarySite(), $date);
+    }
+
+    public function testMemberCannotReserveAnEditionHeIsBorrowing(): void
+    {
+        $member = $this->createMemberWithSubscription();
+        $edition = new Edition();
+        $copy = (new Copy())->setStatus('LOUE')->setEdition($edition);
+
+        $loan = (new Loan())->setCopy($copy)->setStatus('EN_COURS');
+        $member->addLoan($loan);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Vous empruntez déjà un exemplaire de cette édition.');
+
+        $this->createManager()->reserve($member, $edition, new LibrarySite(), new \DateTimeImmutable('2026-12-02'));
+    }
+
+    public function testMemberCanCancelHisReservation(): void
+    {
+        $member = $this->createMemberWithSubscription();
+        $reservation = (new Reservation())->setStatus('EN_ATTENTE')->setMember($member);
+
+        $this->createManager()->cancelReservation($reservation, $member);
+
+        self::assertSame('ANNULEE', $reservation->getStatus());
+    }
+
+    public function testMemberCannotCancelAnotherMembersReservation(): void
+    {
+        $owner = $this->createMemberWithSubscription();
+        $otherMember = $this->createMemberWithSubscription();
+        $reservation = (new Reservation())->setStatus('EN_ATTENTE')->setMember($owner);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Cette réservation ne vous appartient pas.');
+
+        $this->createManager()->cancelReservation($reservation, $otherMember);
+    }
+
+    public function testReturningALostCopyKeepsItOutOfCirculation(): void
+    {
+        $member = $this->createMemberWithSubscription();
+        $copy = (new Copy())->setStatus('PERDU');
+
+        $loan = (new Loan())
+            ->setMember($member)
+            ->setCopy($copy)
+            ->setLoanDate(new \DateTimeImmutable('2026-11-01'))
+            ->setDueDate(new \DateTimeImmutable('2026-12-10'))
+            ->setStatus('EN_COURS');
+
+        $this->createManager()->returnLoan($loan, new \DateTimeImmutable('2026-12-02'));
+
+        self::assertSame('RETOURNE', $loan->getStatus());
+        self::assertSame('PERDU', $copy->getStatus());
+    }
 }

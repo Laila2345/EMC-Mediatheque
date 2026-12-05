@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\Copy;
 use App\Entity\Edition;
 use App\Entity\Fine;
+use App\Entity\LibrarySite;
 use App\Entity\Loan;
 use App\Entity\Member;
 use App\Entity\Reservation;
@@ -83,6 +84,10 @@ class LoanManager
                 throw new \LogicException('Exemplaire indisponible.');
             }
 
+            if ($copy->getEdition() !== null) {
+                $this->applyReservationPriority($member, $copy->getEdition(), $date);
+            }
+
             $loan = new Loan();
             $loan->setLoanDate($date);
             $loan->setDueDate($date->modify('+' . $plan->getLoanDurationDays() . ' days'));
@@ -103,6 +108,139 @@ class LoanManager
             $connection->rollBack();
             throw $e;
         }
+    }
+
+    /**
+     * File d'attente : un exemplaire rendu est mis de côté pendant 48 h pour le
+     * réservant notifié. Tant qu'il n'y a pas plus d'exemplaires disponibles que de
+     * réservations notifiées par d'autres adhérents, l'emprunt est refusé.
+     * Si l'emprunteur est lui-même le réservant notifié, sa réservation est honorée.
+     * Les réservations sont relues en base, dans la transaction de l'emprunt.
+     */
+    private function applyReservationPriority(Member $member, Edition $edition, \DateTimeImmutable $date): void
+    {
+        $notifiedReservations = $this->em->getRepository(Reservation::class)->findBy([
+            'edition' => $edition,
+            'status' => 'NOTIFIEE',
+        ]);
+
+        $heldForOthers = 0;
+        $ownReservation = null;
+
+        foreach ($notifiedReservations as $reservation) {
+            if ($reservation->getExpiresAt() !== null && $reservation->getExpiresAt() <= $date) {
+                continue;
+            }
+
+            if ($reservation->getMember()?->getId() === $member->getId()) {
+                $ownReservation = $reservation;
+                continue;
+            }
+
+            $heldForOthers++;
+        }
+
+        if ($heldForOthers > 0) {
+            $availableCopies = $this->em->getRepository(Copy::class)->count([
+                'edition' => $edition,
+                'status' => 'DISPONIBLE',
+            ]);
+
+            if ($availableCopies <= $heldForOthers) {
+                throw new \LogicException('Exemplaire mis de côté pour l\'adhérent qui l\'a réservé.');
+            }
+        }
+
+        $ownReservation?->setStatus('HONOREE');
+    }
+
+    /**
+     * Réservation d'une édition par un adhérent, avec choix du site de retrait
+     * (décision 2 : la réservation intersite est autorisée).
+     */
+    public function reserve(
+        Member $member,
+        Edition $edition,
+        LibrarySite $pickupSite,
+        ?\DateTimeImmutable $date = null
+    ): Reservation {
+        $date ??= new \DateTimeImmutable();
+
+        if (!$member->isActive()) {
+            throw new \LogicException('Le membre est inactif.');
+        }
+
+        if ($this->getActiveSubscription($member, $date) === null) {
+            throw new \LogicException('Aucun abonnement valide.');
+        }
+
+        foreach ($member->getReservations() as $existing) {
+            if (
+                $existing->getEdition() === $edition
+                && in_array($existing->getStatus(), ['EN_ATTENTE', 'NOTIFIEE'], true)
+            ) {
+                throw new \LogicException('Vous avez déjà une réservation en cours pour cette édition.');
+            }
+        }
+
+        foreach ($member->getLoans() as $loan) {
+            if (
+                in_array($loan->getStatus(), ['EN_COURS', 'EN_RETARD'], true)
+                && $loan->getCopy()?->getEdition() === $edition
+            ) {
+                throw new \LogicException('Vous empruntez déjà un exemplaire de cette édition.');
+            }
+        }
+
+        $reservation = (new Reservation())
+            ->setCreatedAt($date)
+            ->setStatus('EN_ATTENTE')
+            ->setMember($member)
+            ->setEdition($edition)
+            ->setPickupSite($pickupSite);
+
+        $member->addReservation($reservation);
+        $edition->addReservation($reservation);
+
+        $this->em->persist($reservation);
+        $this->em->flush();
+
+        // Un exemplaire est déjà disponible : le premier de la file est notifié tout de suite.
+        $availableCopies = $this->em->getRepository(Copy::class)->count([
+            'edition' => $edition,
+            'status' => 'DISPONIBLE',
+        ]);
+
+        if ($availableCopies > 0) {
+            $this->notifyNextReservation($edition, $date);
+        }
+
+        return $reservation;
+    }
+
+    public function cancelReservation(Reservation $reservation, Member $member, ?\DateTimeImmutable $date = null): Reservation
+    {
+        $date ??= new \DateTimeImmutable();
+
+        if ($reservation->getMember() !== $member) {
+            throw new \LogicException('Cette réservation ne vous appartient pas.');
+        }
+
+        $previousStatus = $reservation->getStatus();
+
+        if (!in_array($previousStatus, ['EN_ATTENTE', 'NOTIFIEE'], true)) {
+            throw new \LogicException('Cette réservation ne peut plus être annulée.');
+        }
+
+        $reservation->setStatus('ANNULEE');
+        $this->em->flush();
+
+        // L'exemplaire mis de côté est libéré : on notifie le suivant de la file.
+        if ($previousStatus === 'NOTIFIEE' && $reservation->getEdition() !== null) {
+            $this->notifyNextReservation($reservation->getEdition(), $date);
+        }
+
+        return $reservation;
     }
 
     public function renewLoan(Loan $loan, ?\DateTimeImmutable $date = null): Loan
@@ -126,6 +264,10 @@ class LoanManager
         }
 
         $plan = $subscription->getPlan();
+
+        if ($plan->getMaxRenewals() === 0) {
+            throw new \LogicException(sprintf('La formule « %s » ne permet pas de renouvellement.', $plan->getName()));
+        }
 
         if ($loan->getRenewalCount() >= $plan->getMaxRenewals()) {
             throw new \LogicException('Nombre maximal de renouvellements atteint.');
@@ -258,13 +400,20 @@ class LoanManager
 
         $loan->setReturnDate($date);
         $loan->setStatus('RETOURNE');
-        $copy->setStatus('DISPONIBLE');
+
+        // Un exemplaire déclaré perdu ou abîmé pendant l'emprunt garde ce statut :
+        // il ne redevient pas disponible et ne sert pas la file de réservations.
+        $copyBackInCirculation = $copy->getStatus() === 'LOUE';
+
+        if ($copyBackInCirculation) {
+            $copy->setStatus('DISPONIBLE');
+        }
 
         $this->em->flush();
 
         $edition = $copy->getEdition();
 
-        if ($edition !== null) {
+        if ($copyBackInCirculation && $edition !== null) {
             $this->notifyNextReservation($edition, $date);
         }
 
