@@ -1,0 +1,17 @@
+{% set route = app.request.attributes.get('_route') %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Comptoir</span>
+        <h1 class="page-title">{{ title }}</h1>
+        {% if subtitle is defined %}<p class="muted mb-0">{{ subtitle }}</p>{% endif %}
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('librarian_new_loan') }}" class="btn btn-main">+ Nouvel emprunt</a>
+        <a href="{{ path('librarian_import_isbn') }}" class="btn btn-ghost">Import ISBN</a>
+    </div>
+</div>
+<nav class="subnav" aria-label="Espace bibliothécaire">
+    <a href="{{ path('librarian_dashboard') }}" class="{{ route == 'librarian_dashboard' ? 'active' }}">Emprunts et réservations</a>
+    <a href="{{ path('librarian_fines') }}" class="{{ route == 'librarian_fines' ? 'active' }}">Amendes</a>
+    <a href="{{ path('librarian_transfers') }}" class="{{ route == 'librarian_transfers' ? 'active' }}">Transferts entre sites</a>
+</nav>

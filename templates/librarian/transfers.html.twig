@@ -1,0 +1,144 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Transferts | Comptoir{% endblock %}
+
+{% block body %}
+{% include 'librarian/_nav.html.twig' with {title: 'Transferts entre sites', subtitle: 'Acheminer un exemplaire vers la médiathèque où il est attendu.'} %}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <section class="panel h-100">
+            <div class="panel-head"><h2>Nouvelle demande</h2></div>
+            <div class="panel-body">
+                <form method="post" action="{{ path('librarian_request_transfer') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('request_transfer') }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="inventory_code">Code d'inventaire</label>
+                        <input class="form-control" id="inventory_code" name="inventory_code" placeholder="Ex : EX-00012" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="destination">Vers la médiathèque</label>
+                        <select class="form-select" id="destination" name="destination" required>
+                            {% for site in sites %}
+                                <option value="{{ site.id }}">{{ site.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-main w-100">Demander le transfert</button>
+                    <p class="small muted mt-2 mb-0">Seul un exemplaire disponible peut être transféré.</p>
+                </form>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-7">
+        <section class="panel h-100">
+            <div class="panel-head">
+                <h2>À acheminer pour une réservation</h2>
+                <span class="status status-info">{{ suggestions|length }}</span>
+            </div>
+            {% if suggestions is empty %}
+                <div class="empty">Toutes les réservations à retirer ont un exemplaire sur place ou en route.</div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead><tr><th>Réservation</th><th>Exemplaire proposé</th><th></th></tr></thead>
+                        <tbody>
+                        {% for suggestion in suggestions %}
+                            {% set reservation = suggestion.reservation %}
+                            <tr>
+                                <td>
+                                    <span class="fw-semibold">{{ reservation.edition.work.title }}</span>
+                                    <span class="sub">{{ reservation.member.firstName }} {{ reservation.member.lastName }} · retrait à {{ reservation.pickupSite.name }}</span>
+                                </td>
+                                <td>
+                                    {{ suggestion.copy.inventorycode }}
+                                    <span class="sub">à {{ suggestion.copy.librarySite.name }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <form method="post" action="{{ path('librarian_request_transfer') }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('request_transfer') }}">
+                                        <input type="hidden" name="inventory_code" value="{{ suggestion.copy.inventorycode }}">
+                                        <input type="hidden" name="destination" value="{{ reservation.pickupSite.id }}">
+                                        <button type="submit" class="btn btn-sm btn-main">Préparer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+
+<section class="panel mb-4">
+    <div class="panel-head"><h2>Transferts en cours</h2></div>
+    {% if open is empty %}
+        <div class="empty">Aucun transfert en cours.</div>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-clean">
+                <thead><tr><th>Exemplaire</th><th>Trajet</th><th>Demandé le</th><th>Statut</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                {% for transfer in open %}
+                    <tr>
+                        <td>
+                            <span class="fw-semibold">{{ transfer.copy.inventorycode }}</span>
+                            <span class="sub">{{ transfer.copy.edition and transfer.copy.edition.work ? transfer.copy.edition.work.title : '' }}</span>
+                        </td>
+                        <td>{{ transfer.sourceSite.name }} → {{ transfer.destinationSite.name }}</td>
+                        <td>{{ transfer.requestedAt|date('d/m/Y H:i') }}</td>
+                        <td>{{ transfer.status|status_badge }}</td>
+                        <td>
+                            <div class="row-actions justify-content-end">
+                                {% set token = csrf_token('transfer_' ~ transfer.id) %}
+                                {% if transfer.status == 'DEMANDE' %}
+                                    <form method="post" action="{{ path('librarian_transfer_action', {id: transfer.id, action: 'expedier'}) }}">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button class="btn btn-sm btn-main" type="submit">Expédier</button>
+                                    </form>
+                                    <form method="post" action="{{ path('librarian_transfer_action', {id: transfer.id, action: 'annuler'}) }}">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button class="btn btn-sm btn-ghost" type="submit">Annuler</button>
+                                    </form>
+                                {% else %}
+                                    <form method="post" action="{{ path('librarian_transfer_action', {id: transfer.id, action: 'receptionner'}) }}">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        <button class="btn btn-sm btn-main" type="submit">Réceptionner</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>Historique récent</h2></div>
+    {% if done is empty %}
+        <div class="empty">Aucun transfert terminé.</div>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-clean">
+                <thead><tr><th>Exemplaire</th><th>Trajet</th><th>Demandé le</th><th>Reçu le</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for transfer in done %}
+                    <tr>
+                        <td>{{ transfer.copy.inventorycode }}</td>
+                        <td>{{ transfer.sourceSite.name }} → {{ transfer.destinationSite.name }}</td>
+                        <td>{{ transfer.requestedAt|date('d/m/Y') }}</td>
+                        <td>{{ transfer.receivedAt ? transfer.receivedAt|date('d/m/Y') : '—' }}</td>
+                        <td>{{ transfer.status|status_badge }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

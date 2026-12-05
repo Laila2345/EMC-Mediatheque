@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Amendes | Comptoir{% endblock %}
+
+{% block body %}
+{% include 'librarian/_nav.html.twig' with {title: 'Amendes', subtitle: 'Encaissement des pénalités de retard.'} %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat"><div class="stat-label">Amendes à régler</div><div class="stat-value danger">{{ unpaid|length }}</div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat"><div class="stat-label">Montant dû</div><div class="stat-value gold">{{ unpaidTotal|number_format(2, ',', ' ') }} DH</div></div>
+    </div>
+</div>
+
+<section class="panel mb-4">
+    <div class="panel-head"><h2>À encaisser</h2></div>
+    {% if unpaid is empty %}
+        <div class="empty">Aucune amende en attente de paiement.</div>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-clean">
+                <thead>
+                    <tr><th>Adhérent</th><th>Ouvrage</th><th>Motif</th><th>Émise le</th><th class="text-end">Montant</th><th class="text-end">Action</th></tr>
+                </thead>
+                <tbody>
+                {% for fine in unpaid %}
+                    {% set member = fine.loan ? fine.loan.member : null %}
+                    <tr>
+                        <td>
+                            {% if member %}
+                                <span class="fw-semibold">{{ member.firstName }} {{ member.lastName }}</span>
+                                <span class="sub">{{ member.memberNumber }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ fine.loan and fine.loan.copy and fine.loan.copy.edition and fine.loan.copy.edition.work ? fine.loan.copy.edition.work.title : '—' }}</td>
+                        <td>{{ fine.reason == 'RETARD' ? 'Retard' : fine.reason|status_label }}</td>
+                        <td>{{ fine.issuedAt ? fine.issuedAt|date('d/m/Y') : '—' }}</td>
+                        <td class="text-end fw-bold">{{ fine.amount|number_format(2, ',', ' ') }} DH</td>
+                        <td class="text-end">
+                            <form method="post" action="{{ path('librarian_pay_fine', {id: fine.id}) }}"
+                                  onsubmit="return confirm('Confirmer l\'encaissement de {{ fine.amount }} DH ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('pay_fine_' ~ fine.id) }}">
+                                <button type="submit" class="btn btn-sm btn-main">Encaisser</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>Derniers encaissements</h2></div>
+    {% if recentlyPaid is empty %}
+        <div class="empty">Aucun encaissement pour le moment.</div>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-clean">
+                <thead><tr><th>Adhérent</th><th>Payée le</th><th class="text-end">Montant</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for fine in recentlyPaid %}
+                    {% set member = fine.loan ? fine.loan.member : null %}
+                    <tr>
+                        <td>{{ member ? member.firstName ~ ' ' ~ member.lastName : '—' }}</td>
+                        <td>{{ fine.paidAt ? fine.paidAt|date('d/m/Y H:i') : '—' }}</td>
+                        <td class="text-end">{{ fine.amount|number_format(2, ',', ' ') }} DH</td>
+                        <td>{{ fine.status|status_badge }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
