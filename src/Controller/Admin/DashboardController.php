@@ -116,6 +116,7 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(SubscriptionCrudController::class, 'Abonnements', null);
 
         yield MenuItem::section('Circulation');
+        yield MenuItem::linkToUrl('Emprunts au comptoir', null, '/bibliothecaire');
         yield MenuItem::linkTo(LoanCrudController::class, 'Emprunts', null);
         yield MenuItem::linkTo(ReservationCrudController::class, 'Reservations', null);
     }

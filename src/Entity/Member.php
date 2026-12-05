@@ -255,4 +255,9 @@ class Member
 
         return $this;
     }
+
+    public function __toString(): string
+    {
+        return trim(sprintf('%s %s (%s)', $this->firstName, $this->lastName, $this->memberNumber));
+    }
 }

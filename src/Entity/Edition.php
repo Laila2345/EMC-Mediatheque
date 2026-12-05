@@ -240,4 +240,9 @@ class Edition
 
         return $this;
     }
+
+    public function __toString(): string
+    {
+        return trim(sprintf('%s (%s)', $this->work?->getTitle() ?? 'Édition', $this->isbn ?? 'sans ISBN'));
+    }
 }
