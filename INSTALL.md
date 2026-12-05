@@ -26,6 +26,7 @@ Ouvrir `.env` et renseigner les variables suivantes :
 ```dotenv
 APP_ENV=dev
 APP_SECRET=remplacer_par_une_cle_secrete_longue
+DEFAULT_URI=http://localhost:8000
 MYSQL_VERSION=8.0
 MYSQL_DATABASE=mediatheque
 MYSQL_USER=app
@@ -65,19 +66,13 @@ docker compose exec app php bin/console doctrine:migrations:migrate --no-interac
 
 ## 7. Charger les données de démonstration
 
-Sur une base neuve uniquement, exécuter les commandes dans cet ordre :
+Une seule commande charge toutes les données (médiathèques, catalogue, adhérents, comptes de démonstration) :
 
 ```bash
-docker compose exec app php bin/console doctrine:fixtures:load --group=default --no-interaction
-
-docker compose exec app php bin/console doctrine:fixtures:load --group=admin --append --no-interaction
-
-docker compose exec app php bin/console doctrine:fixtures:load --group=librarian --append --no-interaction
-
-docker compose exec app php bin/console doctrine:fixtures:load --group=demo_accounts --append --no-interaction
+docker compose exec app php bin/console doctrine:fixtures:load --no-interaction
 ```
 
-Attention : le chargement du groupe default sans --append peut supprimer les données déjà présentes dans la base. Ne pas relancer cette étape sur une base contenant des données à conserver.
+Attention : cette commande vide la base avant de la remplir. Ne pas la relancer sur une base contenant des données à conserver.
 
 ## 8. Accéder à l'application
 
@@ -95,10 +90,34 @@ http://localhost:8000/login
 
 Les mots de passe correspondent aux variables DEMO_* configurées dans le fichier .env.
 
-## 10. Arrêter l'application
+## 10. Lancer les tests
+
+Les tests unitaires n'ont pas besoin de base. Le test d'intégration des prêts simultanés utilise une base MySQL de test (`mediatheque_test`), créée automatiquement au premier démarrage du conteneur MySQL par `docker/mysql/init/01-create-test-database.sh`.
+
+```bash
+docker compose exec app php bin/phpunit
+```
+
+Si le projet avait déjà été installé avant l'ajout de ce script, la base de test n'existe pas encore : recréer le volume MySQL (les données de démonstration seront à recharger, étapes 6 et 7) :
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
+
+## 11. Arrêter l'application
 
 ```bash
 docker compose down
 ```
 
 Pour arrêter les conteneurs sans supprimer les données MySQL, ne pas ajouter l'option -v.
+
+## 12. Dépannage courant
+
+| Problème | Cause probable | Solution |
+|---|---|---|
+| `Environment variable not found: "DEFAULT_URI"` | `.env` créé à partir d'un ancien `.env.example` | Ajouter `DEFAULT_URI=http://localhost:8000` dans `.env` |
+| `DEMO_..._PASSWORD doit être définie` au chargement des données | Mots de passe de démonstration vides dans `.env` | Renseigner les trois variables `DEMO_*` (étape 3) |
+| Le test d'intégration échoue avec `Access denied` ou `Unknown database 'mediatheque_test'` | Volume MySQL créé avant le script de la base de test | `docker compose down -v` puis `docker compose up -d --build` |
+| `SQLSTATE[HY000] [2002] Connection refused` | MySQL pas encore prêt | Attendre que `docker compose ps` affiche `healthy`, puis relancer |

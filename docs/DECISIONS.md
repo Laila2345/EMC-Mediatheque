@@ -60,3 +60,25 @@ Les crédits propres à une édition peuvent également être enregistrés au ni
 - Un exemplaire ne peut avoir qu'un seul emprunt actif à la fois.
 - Les pénalités et les transferts sont historisés.
 - Les règles de prêt dépendent de la formule d'abonnement applicable au moment de l'emprunt.
+
+## 7. Corrections après le retour d'évaluation (4 décembre 2026)
+
+### 7.1 Prêts simultanés du même exemplaire
+
+**Constat :** la règle « un seul emprunt actif par exemplaire » n'était vérifiée que sur l'objet chargé en mémoire, avant la transaction et sans verrou. Deux demandes de prêt arrivant en même temps lisaient toutes les deux le statut `DISPONIBLE` et créaient deux prêts.
+
+**Décision : verrou pessimiste sur l'exemplaire dans la transaction de prêt.**
+
+- `LoanManager::createLoan()` ouvre la transaction, puis relit l'exemplaire avec `refresh($copy, LockMode::PESSIMISTIC_WRITE)` (`SELECT ... FOR UPDATE`).
+- Le statut est revérifié sur cette lecture verrouillée. La seconde demande attend la fin de la première, voit `LOUE` et est refusée.
+- La vérification rapide avant la transaction est conservée pour renvoyer immédiatement une erreur dans les cas simples.
+
+**Pourquoi un verrou pessimiste plutôt qu'optimiste :** un prêt est une opération courte et les conflits sur un même exemplaire sont rares. Le verrou garantit un refus clair (« Exemplaire indisponible. ») au lieu d'une exception de version à traduire, et ne demande pas de modifier le schéma.
+
+**Preuve :** `tests/Integration/ConcurrentLoanTest.php`, sur une vraie base MySQL, avec deux connexions indépendantes qui lisent toutes les deux l'exemplaire `DISPONIBLE` avant le premier prêt. Ce test échoue sur la version précédente du code (deux prêts créés) et passe avec le verrou (un seul prêt actif).
+
+### 7.2 Installation
+
+- `DEFAULT_URI`, lue par `config/packages/routing.yaml`, manquait dans `.env.example` : les commandes console échouaient sur une installation neuve. Variable ajoutée à `.env.example` et à `compose.yaml`.
+- `--group=default` ne chargeait aucune donnée : aucune fixture n'appartenait à ce groupe. Toutes les fixtures sont désormais dans le groupe `default`, et `DemoAccountsFixtures` déclare ses dépendances. Une seule commande charge toutes les données.
+- Une base `mediatheque_test` est créée au premier démarrage de MySQL pour les tests d'intégration.
