@@ -150,8 +150,7 @@ docker compose exec app php bin/phpunit --testdox
 - `docs/MODELE.md` : modèle de données.
 - `docs/DECISIONS.md` : décisions de conception.
 - `docs/NOTE_CONCEPTUELLE.pdf` : note conceptuelle.
-- `docs/Traces_IA_EMC_Mediatheque.zip` : traces d'utilisation de l'IA pour le premier rendu (2 décembre 2026).
-- `docs/Traces_IA_EMC_Mediatheque_v2.zip` : traces de la reprise après le retour (4 et 5 décembre 2026) : déroulé, erreurs corrigées, résultats des tests et captures. Contient aussi la première archive.
+- `docs/Traces_IA_EMC_Mediatheque_v2.zip` : traces d'utilisation de l'IA. Reprise après le retour (4 et 5 décembre 2026) : déroulé, erreurs corrigées, résultats des tests et captures. Le dossier `v1_chatgpt/` contient les traces du premier rendu (2 décembre 2026), inchangées.
 
 ## 10. Dépôt GitHub
 
