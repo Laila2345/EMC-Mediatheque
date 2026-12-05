@@ -43,6 +43,10 @@ class ConcurrentLoanTest extends KernelTestCase
 
         $this->emA = self::getContainer()->get('doctrine')->getManager();
 
+        // API d'édition de schéma activée : l'ancienne API est dépréciée dans
+        // Doctrine ORM 3 et PHPUnit est configuré pour échouer sur une dépréciation.
+        $this->emA->getConfiguration()->setUseSchemaEditorApi(true);
+
         // Schéma recréé à chaque test : la base de test part toujours de zéro.
         $metadata = $this->emA->getMetadataFactory()->getAllMetadata();
         $schemaTool = new SchemaTool($this->emA);

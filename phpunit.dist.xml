@@ -15,6 +15,9 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- Dans Docker, compose.yaml passe APP_SECRET vide au conteneur, ce qui
+             écrase la valeur de .env.test. Le secret est donc forcé ici pour les tests. -->
+        <env name="APP_SECRET" value="phpunit-test-secret-not-for-production" force="true" />
     </php>
 
     <testsuites>
