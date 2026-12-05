@@ -21,66 +21,57 @@ Copier le fichier exemple :
 Copy-Item .env.example .env
 ```
 
-Ouvrir `.env` et renseigner les variables suivantes :
+(sous Linux ou macOS : `cp .env.example .env`)
 
-```dotenv
-APP_ENV=dev
-APP_SECRET=remplacer_par_une_cle_secrete_longue
-DEFAULT_URI=http://localhost:8000
-MYSQL_VERSION=8.0
-MYSQL_DATABASE=mediatheque
-MYSQL_USER=app
-MYSQL_PASSWORD=MediathequeDb2026!
-MYSQL_ROOT_PASSWORD=RootMediatheque2026!
-DEMO_ADMIN_PASSWORD=Mediatheque2026!Admin
-DEMO_LIBRARIAN_PASSWORD=Biblio2026!Demo
-DEMO_MEMBER_PASSWORD=Membre2026!Demo
-```
+Les valeurs de `.env.example` fonctionnent telles quelles en local. Pour un usage réel, remplacer au minimum `APP_SECRET` et les mots de passe MySQL.
 
-Conserver les autres paramètres de `.env.example`.
-Utiliser le même MYSQL_PASSWORD que celui indiqué dans DATABASE_URL si cette variable est conservée dans le fichier.
-
-## 4. Construire et démarrer les conteneurs
+## 4. Lancer l'application (une seule commande)
 
 ```bash
 docker compose up -d --build
 ```
 
-Vérifier leur état :
+Au démarrage, le conteneur de l'application fait automatiquement, dans cet ordre (script `docker/php/entrypoint.sh`) :
+
+1. installation des dépendances PHP si le dossier `vendor/` est absent ;
+2. application des migrations Doctrine ;
+3. chargement des données de démonstration **si la base ne contient encore aucun compte** (une base existante n'est jamais vidée) ;
+4. démarrage d'Apache.
+
+Le premier démarrage peut prendre plusieurs minutes (téléchargement des images et des dépendances). Pour suivre l'avancement :
 
 ```bash
-docker compose ps
+docker compose logs -f app
 ```
 
-## 5. Installer les dépendances PHP
+L'application est prête quand le journal affiche `apache2 -D FOREGROUND` ou une ligne Apache équivalente.
+
+## 5. Commandes manuelles (facultatif)
+
+Les étapes automatiques peuvent aussi être lancées à la main :
 
 ```bash
 docker compose exec app composer install
-```
-
-## 6. Créer la structure de la base de données
-
-```bash
 docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
-```
-
-## 7. Charger les données de démonstration
-
-Une seule commande charge toutes les données (médiathèques, catalogue, adhérents, comptes de démonstration) :
-
-```bash
 docker compose exec app php bin/console doctrine:fixtures:load --no-interaction
 ```
 
-Attention : cette commande vide la base avant de la remplir. Ne pas la relancer sur une base contenant des données à conserver.
+Attention : `doctrine:fixtures:load` vide la base avant de la remplir.
 
-## 8. Accéder à l'application
+## 6. Repartir d'une base neuve
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
+
+## 7. Accéder à l'application
 
 Ouvrir dans le navigateur :
 
 http://localhost:8000/login
 
-## 9. Comptes de démonstration
+## 8. Comptes de démonstration
 
 | Rôle | E-mail | Mot de passe |
 |---|---|---|
@@ -90,7 +81,7 @@ http://localhost:8000/login
 
 Les mots de passe correspondent aux variables DEMO_* configurées dans le fichier .env.
 
-## 10. Lancer les tests
+## 9. Lancer les tests
 
 Les tests unitaires n'ont pas besoin de base. Le test d'intégration des prêts simultanés utilise une base MySQL de test (`mediatheque_test`), créée automatiquement au premier démarrage du conteneur MySQL par `docker/mysql/init/01-create-test-database.sh`.
 
@@ -98,14 +89,14 @@ Les tests unitaires n'ont pas besoin de base. Le test d'intégration des prêts 
 docker compose exec app php bin/phpunit
 ```
 
-Si le projet avait déjà été installé avant l'ajout de ce script, la base de test n'existe pas encore : recréer le volume MySQL (les données de démonstration seront à recharger, étapes 6 et 7) :
+Si le projet avait déjà été installé avant l'ajout de ce script, la base de test n'existe pas encore : recréer le volume MySQL (les données de démonstration sont rechargées automatiquement au redémarrage) :
 
 ```bash
 docker compose down -v
 docker compose up -d --build
 ```
 
-## 11. Arrêter l'application
+## 10. Arrêter l'application
 
 ```bash
 docker compose down
@@ -113,11 +104,12 @@ docker compose down
 
 Pour arrêter les conteneurs sans supprimer les données MySQL, ne pas ajouter l'option -v.
 
-## 12. Dépannage courant
+## 11. Dépannage courant
 
 | Problème | Cause probable | Solution |
 |---|---|---|
 | `Environment variable not found: "DEFAULT_URI"` | `.env` créé à partir d'un ancien `.env.example` | Ajouter `DEFAULT_URI=http://localhost:8000` dans `.env` |
-| `DEMO_..._PASSWORD doit être définie` au chargement des données | Mots de passe de démonstration vides dans `.env` | Renseigner les trois variables `DEMO_*` (étape 3) |
+| `DEMO_..._PASSWORD doit être définie` au chargement des données | Mots de passe de démonstration vides dans `.env` | Renseigner les trois variables `DEMO_*` (voir `.env.example`), puis `docker compose restart app` |
 | Le test d'intégration échoue avec `Access denied` ou `Unknown database 'mediatheque_test'` | Volume MySQL créé avant le script de la base de test | `docker compose down -v` puis `docker compose up -d --build` |
 | `SQLSTATE[HY000] [2002] Connection refused` | MySQL pas encore prêt | Attendre que `docker compose ps` affiche `healthy`, puis relancer |
+| L'application ne répond pas juste après `docker compose up` | Premier démarrage en cours (dépendances, migrations, données) | Suivre `docker compose logs -f app` et attendre la fin |

@@ -14,7 +14,8 @@ services:
     environment:
       DATABASE_URL: "mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-ChangeMe123}@database:3306/${MYSQL_DATABASE:-mediatheque}?serverVersion=8.0&charset=utf8mb4"
       APP_ENV: dev
-      APP_SECRET: ${APP_SECRET:-}
+      # Valeur par défaut réservée au développement : définir APP_SECRET dans .env.
+      APP_SECRET: ${APP_SECRET:-dev_only_secret_change_me_in_env}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8000}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
       DEMO_LIBRARIAN_PASSWORD: ${DEMO_LIBRARIAN_PASSWORD:-}
