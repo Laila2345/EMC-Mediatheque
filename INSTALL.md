@@ -46,6 +46,11 @@ docker compose logs -f app
 
 L'application est prête quand le journal affiche `apache2 -D FOREGROUND` ou une ligne Apache équivalente.
 
+La même commande démarre aussi :
+
+- `mailpit` : boîte de réception de développement qui capture les emails envoyés (réservation disponible) ;
+- `scheduler` : lance toutes les heures la tâche `app:circulation:update` (retards, réservations expirées, file d'attente).
+
 ## 5. Commandes manuelles (facultatif)
 
 Les étapes automatiques peuvent aussi être lancées à la main :
@@ -69,7 +74,8 @@ docker compose up -d --build
 
 Ouvrir dans le navigateur :
 
-http://localhost:8000/login
+- application : http://localhost:8000 (connexion : http://localhost:8000/login)
+- emails envoyés par l'application (Mailpit) : http://localhost:8025
 
 ## 8. Comptes de démonstration
 

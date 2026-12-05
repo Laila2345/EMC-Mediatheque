@@ -97,38 +97,52 @@ Au premier démarrage, le conteneur installe les dépendances, applique les migr
 
 | Rôle | Fonctionnalités |
 |---|---|
-| Visiteur | Catalogue public avec recherche (titre, sous-titre, description, type, auteur), fiche d'ouvrage avec éditions et disponibilités |
-| Adhérent | Espace personnel (emprunts en cours, historique, réservations, abonnements), réservation d'une édition avec choix du site de retrait, annulation d'une réservation |
-| Bibliothécaire | Emprunt au comptoir (n° d'adhérent + code d'exemplaire), retour avec calcul automatique de l'amende, prolongation, exemplaire déclaré perdu ou abîmé, suivi des retards et des réservations, import Open Library par ISBN (à l'unité ou par lot de 20) |
-| Administrateur | Back-office EasyAdmin (catalogue, adhérents, abonnements), statistiques (taux de rotation, plus empruntés, jamais empruntés), emprunts et réservations en consultation |
+| Visiteur | Catalogue public avec recherche (titre, sous-titre, description, type, auteur), fiche d'ouvrage avec éditions et disponibilité par médiathèque |
+| Adhérent | Espace personnel (emprunts, amendes à régler, réservations, formule d'abonnement), réservation d'une édition avec choix du site de retrait, annulation, email quand un exemplaire est mis de côté |
+| Bibliothécaire | Comptoir : emprunt (n° d'adhérent + code d'exemplaire), retour avec calcul de l'amende, prolongation, exemplaire perdu ou abîmé, file de réservations ; encaissement des amendes ; transferts entre sites (demande, expédition, réception, avec propositions pour les réservations à acheminer) ; import Open Library par ISBN |
+| Administrateur | Back-office EasyAdmin (catalogue, adhérents, abonnements), statistiques (taux de rotation, plus empruntés, jamais empruntés), emprunts et réservations en consultation, accès au comptoir |
 
-Toutes les opérations de circulation passent par `App\Service\LoanManager`, qui applique les règles du niveau 2 :
+Les opérations passent par deux services métier :
 
-- nombre de prêts simultanés et durée de prêt selon la formule d'abonnement ;
+- `App\Service\LoanManager` : emprunts, retours, prolongations, réservations, amendes ;
+- `App\Service\TransferManager` : transferts entre médiathèques (DEMANDE → EN_TRANSIT → RECU, annulation possible avant expédition ; un exemplaire en transit ne peut pas être prêté).
+
+Règles appliquées :
+
+- nombre de prêts simultanés, durée de prêt et nombre de prolongations selon la formule d'abonnement ;
 - verrou sur l'exemplaire pendant l'emprunt : deux prêts simultanés du même exemplaire sont impossibles ;
-- file d'attente : au retour, le premier réservant est notifié et l'exemplaire lui est réservé 48 h ; personne d'autre ne peut l'emprunter pendant ce délai ;
+- file d'attente : chaque exemplaire disponible est mis de côté 48 h pour le réservant suivant, dans l'ordre d'arrivée ; personne d'autre ne peut l'emprunter pendant ce délai ; l'adhérent est prévenu par email ;
 - prolongation refusée si quelqu'un attend le document ;
-- amende de retard selon la formule, exemplaire perdu ou abîmé retiré de la circulation.
+- amende de retard selon la formule ; exemplaire perdu ou abîmé retiré de la circulation.
+
+**Tâche planifiée** : la commande `app:circulation:update` passe en retard les emprunts échus, fait expirer les mises de côté dépassées et sert la file d'attente. Le service `scheduler` de `compose.yaml` la lance toutes les heures ; elle peut aussi être lancée à la main :
+
+```bash
+docker compose exec app php bin/console app:circulation:update
+```
+
+**Emails** : en développement, ils sont capturés par Mailpit, consultable sur http://localhost:8025. En production, il suffit de renseigner `MAILER_DSN`.
 
 Dans le back-office, les emprunts et réservations sont en lecture seule, pour qu'aucune saisie ne contourne ces règles.
 
 ## 7. Tests
 
 ```bash
-docker compose exec app php bin/phpunit
+docker compose exec app php bin/phpunit --testdox
 ```
 
-- `tests/Service/LoanManagerTest.php` : tests unitaires des règles de prêt, retour, prolongation, réservation et pénalités.
+- `tests/Service/LoanManagerTest.php` et `tests/Service/TransferManagerTest.php` : tests unitaires des règles (prêt, retour, prolongation, réservation, amendes, retards, transferts).
 - `tests/Integration/ConcurrentLoanTest.php` : deux connexions MySQL tentent d'emprunter le même exemplaire en même temps ; un seul prêt est accepté.
-- `tests/Integration/ReservationQueueTest.php` : le premier réservant est servi au retour du document, et une mise de côté expirée ne bloque plus les autres adhérents.
+- `tests/Integration/ReservationQueueTest.php` : file d'attente sur une vraie base (premier réservant servi, mise de côté expirée, plusieurs exemplaires, email envoyé).
+- `tests/Functional/CirculationPagesTest.php` : parcours dans le navigateur de test (réservation et annulation par un adhérent, emprunt au comptoir, encaissement d'une amende, transfert complet, droits d'accès).
 
 ## 8. Ce qui reste à faire
 
-- Interface des transferts entre sites : le modèle `InterSiteTransfer` et les données de démonstration existent, mais il n'y a pas encore d'écran pour créer et suivre un transfert.
-- Paiement des amendes : les amendes sont créées et listées, mais leur règlement n'est pas encore saisissable dans l'interface.
-- Tâches planifiées : le passage automatique en retard et l'expiration des mises de côté sont aujourd'hui évalués au moment des opérations (emprunt, retour) plutôt que par une tâche planifiée.
-- Notifications par e-mail des réservations disponibles (aujourd'hui visibles dans l'espace adhérent).
-- Tests fonctionnels des écrans (les règles sont testées au niveau du service).
+- Paiement en ligne des amendes : le règlement est aujourd'hui saisi au comptoir.
+- Envoi asynchrone des emails (Symfony Messenger) : l'envoi est synchrone ; un échec est journalisé sans bloquer la circulation.
+- Rappels automatiques avant la date de retour (seule la mise à disposition d'une réservation est notifiée).
+- Statistiques par médiathèque et export des données du back-office.
+- Tests de bout en bout dans un vrai navigateur (les tests fonctionnels utilisent le client HTTP de Symfony, sans JavaScript).
 
 ## 9. Documentation
 

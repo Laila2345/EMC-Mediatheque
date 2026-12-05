@@ -114,3 +114,25 @@ Les crédits propres à une édition peuvent également être enregistrés au ni
 **Décision :** un script de démarrage (`docker/php/entrypoint.sh`) installe les dépendances, applique les migrations et charge les données de démonstration uniquement si la base ne contient aucun compte. `docker compose up -d --build` suffit après la copie de `.env.example`.
 
 **Justification :** l'énoncé demande une installation en une seule commande, et une base existante ne doit jamais être vidée par un simple redémarrage.
+
+## 9. Compléments du 5 décembre 2026 (suite)
+
+### 9.1 Une mise de côté par exemplaire disponible
+
+**Constat :** en vérifiant l'application, une réservation est restée « en attente » alors que deux exemplaires étaient libres : seul le premier de la file était servi.
+
+**Décision :** à la réservation et lors de la tâche planifiée, autant de réservations sont notifiées qu'il y a d'exemplaires disponibles, dans l'ordre d'arrivée.
+
+### 9.2 Transferts entre médiathèques
+
+**Décision :** `TransferManager` gère le cycle DEMANDE → EN_TRANSIT → RECU (annulation possible tant que l'exemplaire n'est pas expédié). Pendant le transit, l'exemplaire a le statut `EN_TRANSIT` et ne peut pas être prêté. À la réception, il rejoint le site de destination et sert la file de réservations. L'écran propose les réservations « à retirer » dont le site de retrait n'a aucun exemplaire disponible ni en route.
+
+**Hypothèse :** le délai de 48 h court dès la notification, même si un transfert est nécessaire. Un délai qui ne démarre qu'à l'arrivée de l'exemplaire serait une évolution possible.
+
+### 9.3 Amendes réglées au comptoir
+
+**Décision :** le bibliothécaire encaisse une amende (statut `PAYEE`, date de paiement enregistrée). Une amende impayée n'empêche pas d'emprunter : le sujet ne l'impose pas, et ce choix évite de bloquer un adhérent pour quelques dirhams. La règle pourrait être ajoutée dans `LoanManager::createLoan`.
+
+### 9.4 Tâche planifiée et emails
+
+**Décision :** la commande `app:circulation:update` passe les emprunts échus en retard, fait expirer les mises de côté et sert la file. Le service `scheduler` de `compose.yaml` la lance toutes les heures (un cron jouerait ce rôle en production). Quand une réservation est notifiée, `ReservationNotifier` envoie un email ; un échec d'envoi est journalisé sans bloquer la circulation. En développement, Mailpit capture les emails (http://localhost:8025).
