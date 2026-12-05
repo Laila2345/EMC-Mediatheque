@@ -9,7 +9,11 @@
             <h1 class="h2 mb-1">Espace bibliothécaire</h1>
             <p class="text-muted mb-0">Gestion des emprunts et des réservations</p>
         </div>
-        <span class="badge bg-primary">Bibliothécaire</span>
+        <div class="d-flex gap-2 align-items-center">
+            <a href="{{ path('librarian_new_loan') }}" class="btn btn-success">+ Nouvel emprunt</a>
+            <a href="{{ path('librarian_import_isbn') }}" class="btn btn-outline-secondary">Import ISBN</a>
+            <span class="badge bg-primary">Bibliothécaire</span>
+        </div>
     </div>
 
     {% for type, messages in app.flashes %}
@@ -103,15 +107,38 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <form method="post"
-                                          action="{{ path('librarian_return_loan', {id: loan.id}) }}"
-                                          onsubmit="return confirm('Confirmer le retour de cet exemplaire ?');">
-                                        <input type="hidden" name="_token"
-                                               value="{{ csrf_token('return_loan_' ~ loan.id) }}">
-                                        <button class="btn btn-sm btn-primary" type="submit">
-                                            Enregistrer le retour
-                                        </button>
-                                    </form>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <form method="post"
+                                              action="{{ path('librarian_return_loan', {id: loan.id}) }}"
+                                              onsubmit="return confirm('Confirmer le retour de cet exemplaire ?');">
+                                            <input type="hidden" name="_token"
+                                                   value="{{ csrf_token('return_loan_' ~ loan.id) }}">
+                                            <button class="btn btn-sm btn-primary" type="submit">Retour</button>
+                                        </form>
+                                        <form method="post" action="{{ path('librarian_renew_loan', {id: loan.id}) }}">
+                                            <input type="hidden" name="_token"
+                                                   value="{{ csrf_token('renew_loan_' ~ loan.id) }}">
+                                            <button class="btn btn-sm btn-outline-primary" type="submit">Prolonger</button>
+                                        </form>
+                                        {% if loan.copy %}
+                                            <form method="post"
+                                                  action="{{ path('librarian_copy_unavailable', {id: loan.copy.id}) }}"
+                                                  onsubmit="return confirm('Déclarer cet exemplaire perdu ?');">
+                                                <input type="hidden" name="_token"
+                                                       value="{{ csrf_token('copy_unavailable_' ~ loan.copy.id) }}">
+                                                <input type="hidden" name="reason" value="PERDU">
+                                                <button class="btn btn-sm btn-outline-danger" type="submit">Perdu</button>
+                                            </form>
+                                            <form method="post"
+                                                  action="{{ path('librarian_copy_unavailable', {id: loan.copy.id}) }}"
+                                                  onsubmit="return confirm('Déclarer cet exemplaire abîmé ?');">
+                                                <input type="hidden" name="_token"
+                                                       value="{{ csrf_token('copy_unavailable_' ~ loan.copy.id) }}">
+                                                <input type="hidden" name="reason" value="ENDOMMAGE">
+                                                <button class="btn btn-sm btn-outline-warning" type="submit">Abîmé</button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
                                 </td>
                             </tr>
                         {% endfor %}

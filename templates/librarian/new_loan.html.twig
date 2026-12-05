@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel emprunt{% endblock %}
+
+{% block body %}
+<div class="container py-4" style="max-width: 640px">
+    <a href="{{ path('librarian_dashboard') }}" class="text-success fw-semibold">← Retour à l'espace bibliothécaire</a>
+
+    <h1 class="h2 mt-3 mb-1">Nouvel emprunt</h1>
+    <p class="text-muted">
+        Les règles sont vérifiées à l'enregistrement : abonnement valide, nombre maximal
+        d'emprunts, disponibilité de l'exemplaire et priorité aux réservations.
+    </p>
+
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type }}" role="alert">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
+
+    <form method="post" class="card shadow-sm">
+        <div class="card-body">
+            <input type="hidden" name="_token" value="{{ csrf_token('new_loan') }}">
+
+            <div class="mb-3">
+                <label for="member_number" class="form-label fw-semibold">Numéro d'adhérent</label>
+                <input type="text" class="form-control" id="member_number" name="member_number"
+                       value="{{ member_number }}" placeholder="Ex : ADH-00001" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="inventory_code" class="form-label fw-semibold">Code de l'exemplaire</label>
+                <input type="text" class="form-control" id="inventory_code" name="inventory_code"
+                       value="{{ inventory_code }}" placeholder="Code d'inventaire" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Enregistrer l'emprunt</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
