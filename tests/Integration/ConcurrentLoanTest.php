@@ -37,7 +37,9 @@ class ConcurrentLoanTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        self::bootKernel();
+        // Environnement forcé : dans Docker, la variable APP_ENV=dev du conteneur
+        // l'emporte sur la valeur définie dans phpunit.dist.xml.
+        self::bootKernel(['environment' => 'test']);
 
         $this->emA = self::getContainer()->get('doctrine')->getManager();
 
