@@ -82,3 +82,35 @@ Les crédits propres à une édition peuvent également être enregistrés au ni
 - `DEFAULT_URI`, lue par `config/packages/routing.yaml`, manquait dans `.env.example` : les commandes console échouaient sur une installation neuve. Variable ajoutée à `.env.example` et à `compose.yaml`.
 - `--group=default` ne chargeait aucune donnée : aucune fixture n'appartenait à ce groupe. Toutes les fixtures sont désormais dans le groupe `default`, et `DemoAccountsFixtures` déclare ses dépendances. Une seule commande charge toutes les données.
 - Une base `mediatheque_test` est créée au premier démarrage de MySQL pour les tests d'intégration.
+
+## 8. Circulation dans l'interface et file d'attente (5 décembre 2026)
+
+### 8.1 Toutes les opérations de circulation passent par LoanManager
+
+**Constat :** les règles étaient testées dans `LoanManager`, mais l'interface ne les appelait pas toutes. Un emprunt créé depuis le back-office EasyAdmin était enregistré directement, sans vérifier l'abonnement, la limite d'emprunts, la disponibilité ni le verrou ; la prolongation et la déclaration perdu/abîmé n'avaient pas d'écran.
+
+**Décision :**
+
+- l'espace bibliothécaire propose « Nouvel emprunt », « Prolonger », « Perdu » et « Abîmé », qui appellent `LoanManager` ;
+- dans EasyAdmin, les emprunts et réservations sont en lecture seule (création, modification et suppression désactivées) ;
+- les adhérents réservent une édition et annulent leurs réservations depuis leur espace.
+
+**Justification :** une règle métier n'est garantie que si elle ne peut pas être contournée. Un seul point d'entrée pour la circulation évite qu'un écran oublie une vérification.
+
+### 8.2 Priorité au réservant notifié
+
+**Constat :** au retour, le premier réservant était bien notifié, mais n'importe quel adhérent pouvait encore emprunter l'exemplaire mis de côté.
+
+**Décision :** lors d'un emprunt, les réservations notifiées et non expirées de l'édition sont relues en base, dans la transaction. Si le nombre d'exemplaires disponibles ne dépasse pas le nombre de mises de côté pour d'autres adhérents, l'emprunt est refusé. Si l'emprunteur est lui-même le réservant notifié, sa réservation passe au statut `HONOREE`. Une réservation annulée alors qu'elle était notifiée libère l'exemplaire pour le suivant de la file.
+
+**Hypothèse :** la mise de côté porte sur l'édition, pas sur un exemplaire précis. Avec plusieurs exemplaires disponibles, les adhérents non réservants peuvent emprunter les exemplaires en surplus.
+
+### 8.3 Exemplaire perdu ou abîmé pendant un emprunt
+
+**Décision :** au retour d'un emprunt dont l'exemplaire a été déclaré perdu ou abîmé, l'emprunt est clôturé mais l'exemplaire garde son statut et ne sert pas la file de réservations.
+
+### 8.4 Installation en une commande
+
+**Décision :** un script de démarrage (`docker/php/entrypoint.sh`) installe les dépendances, applique les migrations et charge les données de démonstration uniquement si la base ne contient aucun compte. `docker compose up -d --build` suffit après la copie de `.env.example`.
+
+**Justification :** l'énoncé demande une installation en une seule commande, et une base existante ne doit jamais être vidée par un simple redémarrage.

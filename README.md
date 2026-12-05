@@ -81,53 +81,56 @@ Les sujets abordés comprennent notamment :
 
 ## 5. Installation
 
-### Prérequis
-
-- Git
-- Docker Desktop
-- Docker Compose
-
-### Récupération du projet
-
 ```bash
 git clone https://github.com/Laila2345/EMC-Mediatheque.git
 cd EMC-Mediatheque
-```
-
-### Configuration
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Configurer les variables d'environnement dans `.env`, notamment les identifiants de la base de données et les mots de passe des comptes de démonstration.
-
-### Démarrage des conteneurs
-
-```bash
+cp .env.example .env          # PowerShell : Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-### Installation des dépendances
+Au premier démarrage, le conteneur installe les dépendances, applique les migrations et charge les données de démonstration (base vide uniquement). Détails, comptes de démonstration et dépannage : `INSTALL.md`.
+
+- Application : http://localhost:8000
+- Connexion : http://localhost:8000/login
+
+## 6. Ce qui fonctionne
+
+| Rôle | Fonctionnalités |
+|---|---|
+| Visiteur | Catalogue public avec recherche (titre, sous-titre, description, type, auteur), fiche d'ouvrage avec éditions et disponibilités |
+| Adhérent | Espace personnel (emprunts en cours, historique, réservations, abonnements), réservation d'une édition avec choix du site de retrait, annulation d'une réservation |
+| Bibliothécaire | Emprunt au comptoir (n° d'adhérent + code d'exemplaire), retour avec calcul automatique de l'amende, prolongation, exemplaire déclaré perdu ou abîmé, suivi des retards et des réservations, import Open Library par ISBN (à l'unité ou par lot de 20) |
+| Administrateur | Back-office EasyAdmin (catalogue, adhérents, abonnements), statistiques (taux de rotation, plus empruntés, jamais empruntés), emprunts et réservations en consultation |
+
+Toutes les opérations de circulation passent par `App\Service\LoanManager`, qui applique les règles du niveau 2 :
+
+- nombre de prêts simultanés et durée de prêt selon la formule d'abonnement ;
+- verrou sur l'exemplaire pendant l'emprunt : deux prêts simultanés du même exemplaire sont impossibles ;
+- file d'attente : au retour, le premier réservant est notifié et l'exemplaire lui est réservé 48 h ; personne d'autre ne peut l'emprunter pendant ce délai ;
+- prolongation refusée si quelqu'un attend le document ;
+- amende de retard selon la formule, exemplaire perdu ou abîmé retiré de la circulation.
+
+Dans le back-office, les emprunts et réservations sont en lecture seule, pour qu'aucune saisie ne contourne ces règles.
+
+## 7. Tests
 
 ```bash
-docker compose exec app composer install
+docker compose exec app php bin/phpunit
 ```
 
-### Exécution des migrations
+- `tests/Service/LoanManagerTest.php` : tests unitaires des règles de prêt, retour, prolongation, réservation et pénalités.
+- `tests/Integration/ConcurrentLoanTest.php` : deux connexions MySQL tentent d'emprunter le même exemplaire en même temps ; un seul prêt est accepté.
+- `tests/Integration/ReservationQueueTest.php` : le premier réservant est servi au retour du document, et une mise de côté expirée ne bloque plus les autres adhérents.
 
-```bash
-docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
-```
+## 8. Ce qui reste à faire
 
-Pour le chargement des données de démonstration et la création des comptes, suivre les instructions détaillées de `INSTALL.md`.
+- Interface des transferts entre sites : le modèle `InterSiteTransfer` et les données de démonstration existent, mais il n'y a pas encore d'écran pour créer et suivre un transfert.
+- Paiement des amendes : les amendes sont créées et listées, mais leur règlement n'est pas encore saisissable dans l'interface.
+- Tâches planifiées : le passage automatique en retard et l'expiration des mises de côté sont aujourd'hui évalués au moment des opérations (emprunt, retour) plutôt que par une tâche planifiée.
+- Notifications par e-mail des réservations disponibles (aujourd'hui visibles dans l'espace adhérent).
+- Tests fonctionnels des écrans (les règles sont testées au niveau du service).
 
-### Accès à l'application
-
-- Application : http://localhost:8000/login
-- Back-office : accessible selon le rôle de l'utilisateur connecté.
-
-## 6. Documentation
+## 9. Documentation
 
 - `INSTALL.md` : guide d'installation.
 - `docs/MODELE.md` : modèle de données.
@@ -135,6 +138,6 @@ Pour le chargement des données de démonstration et la création des comptes, s
 - `docs/NOTE_CONCEPTUELLE.pdf` : note conceptuelle.
 - `docs/Traces_IA_EMC_Mediatheque.zip` : traces liées à l'utilisation de l'IA.
 
-## 7. Dépôt GitHub
+## 10. Dépôt GitHub
 
 [Consulter le dépôt EMC-Mediatheque](https://github.com/Laila2345/EMC-Mediatheque)
