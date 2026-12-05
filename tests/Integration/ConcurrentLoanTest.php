@@ -48,10 +48,20 @@ class ConcurrentLoanTest extends KernelTestCase
         $this->emA->getConfiguration()->setUseSchemaEditorApi(true);
 
         // Schéma recréé à chaque test : la base de test part toujours de zéro.
+        // On vide d'abord la base de test en SQL : dropSchema() ignore ses erreurs et
+        // laissait les tables en place à cause des clés étrangères.
+        $connection = $this->emA->getConnection();
+        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        $tables = $connection->fetchFirstColumn(
+            'SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()'
+        );
+        foreach ($tables as $table) {
+            $connection->executeStatement('DROP TABLE `' . $table . '`');
+        }
+        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
+
         $metadata = $this->emA->getMetadataFactory()->getAllMetadata();
-        $schemaTool = new SchemaTool($this->emA);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        (new SchemaTool($this->emA))->createSchema($metadata);
 
         $this->createDemoData();
 
