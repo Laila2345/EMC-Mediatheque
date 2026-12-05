@@ -9,6 +9,7 @@ use App\Entity\Loan;
 use App\Entity\Member;
 use App\Entity\Reservation;
 use App\Entity\Subscription;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 class LoanManager
@@ -71,6 +72,17 @@ class LoanManager
         $connection->beginTransaction();
 
         try {
+            // Verrou pessimiste (SELECT ... FOR UPDATE) sur l'exemplaire, puis relecture
+            // de son état en base : si deux prêts du même exemplaire arrivent en même
+            // temps, le second attend la fin du premier et voit alors le statut LOUE.
+            // La vérification faite plus haut sur l'objet en mémoire ne suffit pas :
+            // elle peut porter sur un état périmé.
+            $this->em->refresh($copy, LockMode::PESSIMISTIC_WRITE);
+
+            if ($copy->getStatus() !== 'DISPONIBLE') {
+                throw new \LogicException('Exemplaire indisponible.');
+            }
+
             $loan = new Loan();
             $loan->setLoanDate($date);
             $loan->setDueDate($date->modify('+' . $plan->getLoanDurationDays() . ' days'));
