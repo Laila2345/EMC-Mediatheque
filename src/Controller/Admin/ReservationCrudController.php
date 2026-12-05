@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Reservation;
+use App\Twig\StatusExtension;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -45,7 +46,8 @@ class ReservationCrudController extends AbstractCrudController
         yield AssociationField::new('edition', 'Édition');
         yield AssociationField::new('pickupSite', 'Site de retrait');
         yield DateTimeField::new('createdAt', 'Créée le');
-        yield TextField::new('status', 'Statut');
+        yield TextField::new('status', 'Statut')
+            ->formatValue(static fn (?string $value): string => (new StatusExtension())->label($value));
         yield DateTimeField::new('notifiedAt', 'Notifiée le');
         yield DateTimeField::new('expiresAt', 'Mise de côté jusqu\'au');
     }

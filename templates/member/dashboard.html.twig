@@ -1,75 +1,73 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Mon espace - Médiathèque{% endblock %}
+{% block title %}Mon espace | Médiathèques{% endblock %}
 
 {% block body %}
-<div class="container py-5">
-    <div class="mb-4">
-        <span class="text-primary fw-semibold">ESPACE PERSONNEL</span>
-        <h1 class="fw-bold mt-2">Bonjour {{ member.firstName }} {{ member.lastName }} !</h1>
-        <p class="text-muted">Bienvenue dans votre espace membre.</p>
+{% set activeLoans = loans|filter(l => l.status in ['EN_COURS', 'EN_RETARD']) %}
+{% set activeReservations = reservations|filter(r => r.status in ['EN_ATTENTE', 'NOTIFIEE']) %}
+{% set readyReservations = reservations|filter(r => r.status == 'NOTIFIEE') %}
+{% set unpaidFines = loans|filter(l => l.fine and l.fine.status == 'IMPAYEE') %}
+{% set dueTotal = 0 %}
+{% for loan in unpaidFines %}{% set dueTotal = dueTotal + loan.fine.amount %}{% endfor %}
+{% set currentSubscription = subscriptions|filter(s => s.status == 'ACTIVE')|first %}
+
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Mon espace</span>
+        <h1 class="page-title">Bonjour {{ member.firstName }} !</h1>
+        <p class="muted mb-0">Adhérent n° {{ member.memberNumber }} · {{ member.isActive ? 'compte actif' : 'compte inactif' }}</p>
     </div>
+    <a href="{{ path('app_catalogue') }}" class="btn btn-main">Parcourir le catalogue</a>
+</div>
 
-    <div class="row g-3 mb-5">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm p-3 h-100">
-                <div class="text-muted">Emprunts</div>
-                <div class="display-5 fw-bold">{{ loans|length }}</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm p-3 h-100">
-                <div class="text-muted">Réservations</div>
-                <div class="display-5 fw-bold">{{ reservations|length }}</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm p-3 h-100">
-                <div class="text-muted">Abonnements</div>
-                <div class="display-5 fw-bold">{{ subscriptions|length }}</div>
-            </div>
-        </div>
+{% for reservation in readyReservations %}
+    <div class="alert flash alert-info">
+        <span>
+            <strong>« {{ reservation.edition.work.title }} » vous attend</strong>
+            à {{ reservation.pickupSite ? reservation.pickupSite.name : 'la médiathèque' }}
+            jusqu'au {{ reservation.expiresAt|date('d/m/Y à H:i') }}.
+        </span>
     </div>
+{% endfor %}
 
-    <section class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-4">
-            <h2 class="h4 fw-bold mb-3">Mes informations</h2>
-            <p><strong>Numéro membre :</strong> {{ member.memberNumber }}</p>
-            <p><strong>Nom :</strong> {{ member.firstName }} {{ member.lastName }}</p>
-            <p><strong>Email :</strong> {{ app.user.email }}</p>
-            <p><strong>Téléphone :</strong> {{ member.phone ?: 'Non renseigné' }}</p>
-            <p class="mb-0"><strong>Statut :</strong>
-                {% if member.isActive %}
-                    <span class="badge bg-success">Actif</span>
-                {% else %}
-                    <span class="badge bg-danger">Inactif</span>
-                {% endif %}
-            </p>
-        </div>
-    </section>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat"><div class="stat-label">Emprunts en cours</div><div class="stat-value">{{ activeLoans|length }}{% if currentSubscription %}<span class="fs-6 muted"> / {{ currentSubscription.plan.maxLoans }}</span>{% endif %}</div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat"><div class="stat-label">Réservations</div><div class="stat-value">{{ activeReservations|length }}</div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat"><div class="stat-label">À retirer</div><div class="stat-value">{{ readyReservations|length }}</div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat"><div class="stat-label">Amendes à régler</div><div class="stat-value {{ dueTotal > 0 ? 'danger' }}">{{ dueTotal|number_format(2, ',', ' ') }} DH</div></div>
+    </div>
+</div>
 
-    <section class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-4">
-            <h2 class="h4 fw-bold mb-3">Mes emprunts</h2>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="panel mb-4">
+            <div class="panel-head"><h2>Mes emprunts</h2></div>
             {% if loans is empty %}
-                <p class="text-muted mb-0">Vous n'avez aucun emprunt.</p>
+                <div class="empty">Vous n'avez encore rien emprunté.</div>
             {% else %}
                 <div class="table-responsive">
-                    <table class="table align-middle">
-                        <thead><tr><th>Ouvrage</th><th>Date d'emprunt</th><th>Date limite</th><th>Statut</th><th>Amende</th></tr></thead>
+                    <table class="table table-clean">
+                        <thead><tr><th>Ouvrage</th><th>Emprunté le</th><th>À rendre le</th><th>Statut</th><th class="text-end">Amende</th></tr></thead>
                         <tbody>
-                        {% for loan in loans %}
+                        {% for loan in loans|sort((a, b) => b.loanDate <=> a.loanDate) %}
+                            {% set late = loan.status == 'EN_RETARD' or (loan.status == 'EN_COURS' and loan.dueDate|date('Y-m-d') < 'now'|date('Y-m-d')) %}
                             <tr>
-                                <td>{{ loan.copy.edition.work.title }}</td>
-                                <td>{{ loan.loanDate ? loan.loanDate|date('d/m/Y') : '-' }}</td>
-                                <td>{{ loan.dueDate ? loan.dueDate|date('d/m/Y') : '-' }}</td>
-                                <td><span class="badge bg-secondary">{{ loan.status }}</span></td>
-                                <td>
+                                <td class="fw-semibold">{{ loan.copy.edition.work.title }}</td>
+                                <td>{{ loan.loanDate ? loan.loanDate|date('d/m/Y') : '—' }}</td>
+                                <td class="{{ late ? 'text-danger fw-bold' }}">{{ loan.status == 'RETOURNE' ? 'Rendu le ' ~ loan.returnDate|date('d/m/Y') : loan.dueDate|date('d/m/Y') }}</td>
+                                <td>{{ (late ? 'EN_RETARD' : loan.status)|status_badge }}</td>
+                                <td class="text-end">
                                     {% if loan.fine %}
-                                        {{ loan.fine.amount }} DH ({{ loan.fine.status }})
-                                    {% else %}
-                                        -
-                                    {% endif %}
+                                        {{ loan.fine.amount|number_format(2, ',', ' ') }} DH
+                                        <span class="sub">{{ loan.fine.status|status_label }}</span>
+                                    {% else %}—{% endif %}
                                 </td>
                             </tr>
                         {% endfor %}
@@ -77,34 +75,32 @@
                     </table>
                 </div>
             {% endif %}
-        </div>
-    </section>
+        </section>
 
-    <section class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-4">
-            <h2 class="h4 fw-bold mb-3">Mes réservations</h2>
+        <section class="panel">
+            <div class="panel-head"><h2>Mes réservations</h2></div>
             {% if reservations is empty %}
-                <p class="text-muted mb-0">Vous n'avez aucune réservation.</p>
+                <div class="empty">Aucune réservation. Réservez un ouvrage depuis sa fiche dans le catalogue.</div>
             {% else %}
                 <div class="table-responsive">
-                    <table class="table align-middle">
-                        <thead><tr><th>Ouvrage</th><th>Date</th><th>Lieu de retrait</th><th>Statut</th><th>Expiration</th><th></th></tr></thead>
+                    <table class="table table-clean">
+                        <thead><tr><th>Ouvrage</th><th>Retrait à</th><th>Réservé le</th><th>Statut</th><th></th></tr></thead>
                         <tbody>
-                        {% for reservation in reservations %}
+                        {% for reservation in reservations|sort((a, b) => b.createdAt <=> a.createdAt) %}
                             <tr>
-                                <td>{{ reservation.edition.work.title }}</td>
+                                <td class="fw-semibold">
+                                    {{ reservation.edition.work.title }}
+                                    {% if reservation.status == 'NOTIFIEE' %}<span class="sub">jusqu'au {{ reservation.expiresAt|date('d/m/Y H:i') }}</span>{% endif %}
+                                </td>
+                                <td>{{ reservation.pickupSite ? reservation.pickupSite.name : '—' }}</td>
                                 <td>{{ reservation.createdAt|date('d/m/Y') }}</td>
-                                <td>{{ reservation.pickupSite ? reservation.pickupSite.name : '-' }}</td>
-                                <td><span class="badge bg-info text-dark">{{ reservation.status }}</span></td>
-                                <td>{{ reservation.expiresAt ? reservation.expiresAt|date('d/m/Y H:i') : '-' }}</td>
-                                <td>
+                                <td>{{ reservation.status|status_badge }}</td>
+                                <td class="text-end">
                                     {% if reservation.status in ['EN_ATTENTE', 'NOTIFIEE'] %}
-                                        <form method="post"
-                                              action="{{ path('app_member_cancel_reservation', {id: reservation.id}) }}"
+                                        <form method="post" action="{{ path('app_member_cancel_reservation', {id: reservation.id}) }}"
                                               onsubmit="return confirm('Annuler cette réservation ?');">
-                                            <input type="hidden" name="_token"
-                                                   value="{{ csrf_token('cancel_reservation_' ~ reservation.id) }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                            <input type="hidden" name="_token" value="{{ csrf_token('cancel_reservation_' ~ reservation.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-soft-danger">Annuler</button>
                                         </form>
                                     {% endif %}
                                 </td>
@@ -114,36 +110,39 @@
                     </table>
                 </div>
             {% endif %}
-        </div>
-    </section>
+        </section>
+    </div>
 
-    <section class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-4">
-            <h2 class="h4 fw-bold mb-3">Mes abonnements</h2>
-            {% if subscriptions is empty %}
-                <p class="text-muted mb-0">Aucun abonnement enregistré.</p>
-            {% else %}
-                <div class="table-responsive">
-                    <table class="table align-middle">
-                        <thead><tr><th>Formule</th><th>Début</th><th>Fin</th><th>Statut</th></tr></thead>
-                        <tbody>
-                        {% for subscription in subscriptions %}
-                            <tr>
-                                <td>{{ subscription.plan.name }}</td>
-                                <td>{{ subscription.startDate|date('d/m/Y') }}</td>
-                                <td>{{ subscription.endDate|date('d/m/Y') }}</td>
-                                <td><span class="badge bg-secondary">{{ subscription.status }}</span></td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
-        </div>
-    </section>
+    <div class="col-lg-4">
+        <section class="panel mb-4">
+            <div class="panel-head"><h2>Mon abonnement</h2></div>
+            <div class="panel-body">
+                {% if currentSubscription %}
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="serif fs-4">{{ currentSubscription.plan.name }}</span>
+                        {{ currentSubscription.status|status_badge }}
+                    </div>
+                    <ul class="list-unstyled mb-3 small">
+                        <li class="mb-1">• {{ currentSubscription.plan.maxLoans }} emprunts simultanés</li>
+                        <li class="mb-1">• {{ currentSubscription.plan.loanDurationDays }} jours par emprunt</li>
+                        <li class="mb-1">• {{ currentSubscription.plan.maxRenewals }} prolongation(s) possible(s)</li>
+                        <li>• Retard : {{ currentSubscription.plan.dailyFineAmount|number_format(2, ',', ' ') }} DH par jour</li>
+                    </ul>
+                    <p class="muted small mb-0">Valable du {{ currentSubscription.startDate|date('d/m/Y') }} au {{ currentSubscription.endDate|date('d/m/Y') }}.</p>
+                {% else %}
+                    <p class="muted mb-0">Aucun abonnement actif : rapprochez-vous d'une médiathèque pour emprunter.</p>
+                {% endif %}
+            </div>
+        </section>
 
-    <div class="text-end">
-        <a href="{{ path('app_catalogue') }}" class="btn btn-primary">Découvrir le catalogue</a>
+        <section class="panel">
+            <div class="panel-head"><h2>Mes informations</h2></div>
+            <div class="panel-body small">
+                <div class="mb-2"><span class="muted">Nom</span><br>{{ member.firstName }} {{ member.lastName }}</div>
+                <div class="mb-2"><span class="muted">Email</span><br>{{ app.user.email }}</div>
+                <div><span class="muted">Téléphone</span><br>{{ member.phone ?: 'Non renseigné' }}</div>
+            </div>
+        </section>
     </div>
 </div>
 {% endblock %}

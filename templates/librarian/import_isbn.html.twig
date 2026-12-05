@@ -3,25 +3,10 @@
 {% block title %}Import ISBN - Médiathèque{% endblock %}
 
 {% block body %}
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h2">Import depuis Open Library</h1>
-            <p class="text-muted mb-0">Ajoutez des ouvrages à partir de leur ISBN.</p>
-        </div>
-        <a href="{{ path('librarian_dashboard') }}" class="btn btn-outline-secondary">
-            Retour à l'espace bibliothécaire
-        </a>
-    </div>
-
-    {% for type, messages in app.flashes %}
-        {% for message in messages %}
-            <div class="alert alert-{{ type }}">{{ message }}</div>
-        {% endfor %}
-    {% endfor %}
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
+{% include 'librarian/_nav.html.twig' with {title: 'Import depuis Open Library', subtitle: 'Ajoutez des ouvrages à partir de leur ISBN.'} %}
+<div>
+    <div class="panel mb-4">
+        <div class="panel-body">
             <form method="post">
                 <input type="hidden" name="_token" value="{{ csrf_token('import_isbn') }}">
 
@@ -41,7 +26,7 @@
                     Maximum 20 ISBN par import. Les ISBN déjà présents seront ignorés.
                 </div>
 
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-main">
                     Importer depuis Open Library
                 </button>
             </form>
@@ -49,13 +34,13 @@
     </div>
 
     {% if results is not empty %}
-        <div class="card shadow-sm">
-            <div class="card-header bg-white">
+        <div class="panel">
+            <div class="panel-head">
                 <h2 class="h5 mb-0">Résultats de l'import</h2>
             </div>
-            <div class="card-body">
+            <div class="panel-body">
                 <div class="table-responsive">
-                    <table class="table align-middle">
+                    <table class="table table-clean align-middle">
                         <thead>
                             <tr>
                                 <th>ISBN</th>
@@ -69,11 +54,11 @@
                                 <td>{{ result.isbn }}</td>
                                 <td>
                                     {% if result.status == 'success' %}
-                                        <span class="badge bg-success">Importé</span>
+                                        <span class="status status-ok">Importé</span>
                                     {% elseif result.status == 'duplicate' %}
-                                        <span class="badge bg-warning text-dark">Déjà présent</span>
+                                        <span class="status status-warning">Déjà présent</span>
                                     {% else %}
-                                        <span class="badge bg-danger">Erreur</span>
+                                        <span class="status status-danger">Erreur</span>
                                     {% endif %}
                                 </td>
                                 <td>{{ result.message }}</td>

@@ -25,9 +25,9 @@ final class MemberController extends AbstractController
 
         return $this->render('member/dashboard.html.twig', [
             'member' => $member,
-            'loans' => $member->getLoans(),
-            'reservations' => $member->getReservations(),
-            'subscriptions' => $member->getSubscriptions(),
+            'loans' => $member->getLoans()->toArray(),
+            'reservations' => $member->getReservations()->toArray(),
+            'subscriptions' => $member->getSubscriptions()->toArray(),
         ]);
     }
 

@@ -7,46 +7,144 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --ink:#182c28; --green:#245b49; --cream:#f7f6f0; --gold:#d5a85b; }
-        body { background:var(--cream); color:var(--ink); font-family:'DM Sans',sans-serif; }
-        .navbar { background:#fff; border-bottom:1px solid #e9e8df; }
-        .navbar-brand { font-family:'Playfair Display',serif; font-size:1.5rem; color:var(--green)!important; }
-        .nav-link { color:#46564f; font-weight:600; }
-        .btn-main { background:var(--green); color:#fff; border:0; border-radius:8px; padding:11px 20px; }
-        .btn-main:hover { background:#183e32; color:#fff; }
-        .hero { background:var(--green); color:#fff; border-radius:18px; padding:65px 45px; }
-        .hero h1 { font-family:'Playfair Display',serif; font-size:clamp(2.2rem,5vw,3.7rem); }
-        .book-card { background:#fff; border:1px solid #eeede6; border-radius:13px; overflow:hidden; height:100%; transition:.2s; }
-        .book-card:hover { transform:translateY(-4px); box-shadow:0 12px 28px #183e3212; }
-        .cover { height:220px; background:#e8eee8; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+        :root {
+            --ink:#17211e; --ink-soft:#4b5a54; --muted:#7a8680;
+            --green:#1f5a47; --green-dark:#153f32; --green-soft:#e6efe9;
+            --cream:#f6f4ee; --line:#e7e4da; --gold:#c8963e; --gold-soft:#f8efdf;
+            --red:#b4412f; --red-soft:#f8e4e0; --blue:#2e5f8a; --blue-soft:#e3edf6;
+            --radius:14px;
+        }
+        body { background:var(--cream); color:var(--ink); font-family:'DM Sans',system-ui,sans-serif; }
+        a { text-decoration:none; color:var(--green); }
+        .serif { font-family:'Playfair Display',serif; }
+        .muted { color:var(--muted); }
+
+        /* Navigation */
+        .topbar { background:#fff; border-bottom:1px solid var(--line); }
+        .brand { display:flex; align-items:center; gap:.6rem; font-family:'Playfair Display',serif; font-size:1.35rem; color:var(--green)!important; }
+        .brand-mark { width:36px; height:36px; border-radius:10px; background:var(--green); color:#fff; display:grid; place-items:center; }
+        .topbar .nav-link { color:var(--ink-soft); font-weight:600; border-radius:8px; padding:.45rem .8rem!important; }
+        .topbar .nav-link:hover { color:var(--green); background:var(--green-soft); }
+        .topbar .nav-link.active { color:var(--green); background:var(--green-soft); }
+        .avatar { width:34px; height:34px; border-radius:50%; background:var(--gold-soft); color:var(--gold); font-weight:700; display:grid; place-items:center; font-size:.85rem; }
+        .role-chip { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+
+        /* Boutons */
+        .btn { border-radius:9px; font-weight:600; }
+        .btn-main { background:var(--green); color:#fff; border:0; padding:.6rem 1.1rem; }
+        .btn-main:hover, .btn-main:focus { background:var(--green-dark); color:#fff; }
+        .btn-ghost { background:#fff; color:var(--ink-soft); border:1px solid var(--line); }
+        .btn-ghost:hover { border-color:var(--green); color:var(--green); }
+        .btn-soft-danger { background:var(--red-soft); color:var(--red); border:0; }
+        .btn-soft-danger:hover { background:var(--red); color:#fff; }
+        .btn-soft-warning { background:var(--gold-soft); color:#8a6420; border:0; }
+        .btn-soft-warning:hover { background:var(--gold); color:#fff; }
+
+        /* Blocs */
+        .page-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem; margin-bottom:1.6rem; }
+        .eyebrow { font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); }
+        .page-title { font-family:'Playfair Display',serif; font-size:clamp(1.7rem,3vw,2.3rem); margin:.2rem 0 0; }
+        .panel { background:#fff; border:1px solid var(--line); border-radius:var(--radius); }
+        .panel-head { padding:1rem 1.25rem; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+        .panel-head h2 { font-size:1.05rem; font-weight:700; margin:0; }
+        .panel-body { padding:1.25rem; }
+        .stat { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:1.1rem 1.25rem; height:100%; }
+        .stat-label { color:var(--muted); font-size:.85rem; font-weight:600; }
+        .stat-value { font-size:2rem; font-weight:700; line-height:1.2; }
+        .stat-value.danger { color:var(--red); }
+        .stat-value.gold { color:var(--gold); }
+        .empty { text-align:center; padding:2rem 1rem; color:var(--muted); }
+
+        /* Tableaux */
+        .table-clean { margin:0; }
+        .table-clean th { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; border-bottom:1px solid var(--line); background:#fbfaf7; white-space:nowrap; }
+        .table-clean td { border-color:var(--line); vertical-align:middle; }
+        .table-clean tbody tr:hover { background:#fbfaf7; }
+        .sub { display:block; font-size:.8rem; color:var(--muted); }
+        .row-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
+        .row-actions form { margin:0; }
+
+        /* Pastilles de statut */
+        .status { display:inline-block; padding:.22rem .65rem; border-radius:999px; font-size:.78rem; font-weight:700; white-space:nowrap; }
+        .status-ok { background:var(--green-soft); color:var(--green); }
+        .status-danger { background:var(--red-soft); color:var(--red); }
+        .status-warning { background:var(--gold-soft); color:#8a6420; }
+        .status-info { background:var(--blue-soft); color:var(--blue); }
+        .status-neutral { background:#eeede8; color:var(--ink-soft); }
+
+        /* Sous-navigation des espaces */
+        .subnav { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1.6rem; }
+        .subnav a { padding:.5rem .95rem; border-radius:999px; font-weight:600; color:var(--ink-soft); background:#fff; border:1px solid var(--line); }
+        .subnav a.active, .subnav a:hover { background:var(--green); border-color:var(--green); color:#fff; }
+
+        /* Messages */
+        .flash { border:0; border-radius:12px; display:flex; gap:.6rem; align-items:flex-start; }
+        .flash.alert-success { background:var(--green-soft); color:var(--green-dark); }
+        .flash.alert-danger { background:var(--red-soft); color:#7d2a1e; }
+        .flash.alert-warning { background:var(--gold-soft); color:#6e4f17; }
+        .flash.alert-info { background:var(--blue-soft); color:#1f4566; }
+
+        /* Catalogue */
+        .hero { background:linear-gradient(135deg,var(--green) 0%,var(--green-dark) 100%); color:#fff; border-radius:22px; padding:60px 45px; position:relative; overflow:hidden; }
+        .hero::after { content:""; position:absolute; right:-80px; top:-80px; width:320px; height:320px; border-radius:50%; background:rgba(200,150,62,.18); }
+        .hero > * { position:relative; z-index:1; }
+        .hero h1 { font-family:'Playfair Display',serif; font-size:clamp(2.1rem,5vw,3.5rem); }
+        .book-card { background:#fff; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; height:100%; transition:transform .2s, box-shadow .2s; }
+        .book-card:hover { transform:translateY(-4px); box-shadow:0 14px 30px rgba(21,63,50,.09); }
+        .cover { height:220px; background:linear-gradient(160deg,#e3ebe5,#cfdcd3); display:flex; align-items:center; justify-content:center; overflow:hidden; }
         .cover img { width:100%; height:100%; object-fit:cover; }
-        .cover-placeholder { font-size:3rem; color:var(--green); }
-        .book-title { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--ink); }
-        .muted { color:#78837d; }
-        footer { background:#183e32; color:#dce7df; margin-top:70px; padding:28px 0; }
-        a { text-decoration:none; }
+        .cover-placeholder { font-family:'Playfair Display',serif; font-size:2.6rem; color:var(--green); opacity:.55; }
+        .book-title { font-family:'Playfair Display',serif; font-size:1.08rem; color:var(--ink); }
+        .pill-type { font-size:.72rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--gold); }
+
+        /* Formulaires */
+        .form-control, .form-select { border-radius:9px; border-color:var(--line); padding:.6rem .8rem; }
+        .form-control:focus, .form-select:focus { border-color:var(--green); box-shadow:0 0 0 .2rem rgba(31,90,71,.12); }
+        .form-label { font-weight:600; font-size:.9rem; }
+
+        footer { background:var(--green-dark); color:#cfe0d6; margin-top:70px; padding:30px 0; }
+        footer a { color:#fff; }
     </style>
     {% block stylesheets %}{% endblock %}
 </head>
 <body>
-<nav class="navbar navbar-expand-lg sticky-top">
+{% set route = app.request.attributes.get('_route') ?? '' %}
+<nav class="navbar navbar-expand-lg topbar sticky-top">
     <div class="container">
-        <a class="navbar-brand" href="{{ path('app_home') }}">📚 Médiathèque</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <a class="navbar-brand brand" href="{{ path('app_home') }}">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </span>
+            Médiathèques
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Menu">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="mainNav">
-            <div class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
-                <a class="nav-link" href="{{ path('app_home') }}">Accueil</a>
-                <a class="nav-link" href="{{ path('app_catalogue') }}">Catalogue</a>
+            <div class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+                <a class="nav-link {{ route in ['app_home', 'app_catalogue', 'app_work_show'] ? 'active' }}" href="{{ path('app_catalogue') }}">Catalogue</a>
+                {% if is_granted('ROLE_MEMBER') %}
+                    <a class="nav-link {{ route starts with 'app_member' ? 'active' }}" href="{{ path('app_member_dashboard') }}">Mon espace</a>
+                {% endif %}
+                {% if is_granted('ROLE_LIBRARIAN') %}
+                    <a class="nav-link {{ route starts with 'librarian' ? 'active' }}" href="{{ path('librarian_dashboard') }}">Comptoir</a>
+                {% endif %}
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a class="nav-link" href="{{ path('admin') }}">Administration</a>
+                {% endif %}
                 {% if app.user %}
-                    {% if is_granted('ROLE_MEMBER') %}
-                        <a class="nav-link" href="{{ path('app_member_dashboard') }}">Mon espace</a>
-                    {% endif %}
-                    <span class="nav-link">{{ app.user.userIdentifier }}</span>
-                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_logout') }}">Déconnexion</a>
+                    <div class="d-flex align-items-center gap-2 ms-lg-3 mt-2 mt-lg-0">
+                        <div class="avatar" aria-hidden="true">{{ app.user.userIdentifier|first|upper }}</div>
+                        <div class="lh-sm d-none d-xl-block">
+                            <div class="small fw-semibold">{{ app.user.userIdentifier }}</div>
+                            <div class="role-chip">
+                                {% if is_granted('ROLE_ADMIN') %}Administrateur{% elseif is_granted('ROLE_LIBRARIAN') %}Bibliothécaire{% else %}Adhérent{% endif %}
+                            </div>
+                        </div>
+                        <a class="btn btn-ghost btn-sm ms-1" href="{{ path('app_logout') }}">Déconnexion</a>
+                    </div>
                 {% else %}
-                    <a class="btn btn-main btn-sm" href="{{ path('app_login') }}">Se connecter</a>
+                    <a class="btn btn-main btn-sm ms-lg-2" href="{{ path('app_login') }}">Se connecter</a>
                 {% endif %}
             </div>
         </div>
@@ -56,16 +154,19 @@
 <main class="container py-4">
     {% for type, messages in app.flashes %}
         {% for message in messages %}
-            <div class="alert alert-{{ type }}" role="alert">{{ message }}</div>
+            <div class="alert flash alert-{{ type }} alert-dismissible fade show" role="alert">
+                <span>{{ message }}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
         {% endfor %}
     {% endfor %}
     {% block body %}{% endblock %}
 </main>
 
 <footer>
-    <div class="container d-flex flex-wrap justify-content-between gap-2">
+    <div class="container d-flex flex-wrap justify-content-between gap-2 small">
         <span>© {{ "now"|date("Y") }} Réseau des Médiathèques</span>
-        <span>La culture à portée de tous.</span>
+        <span>Lire, emprunter, partager.</span>
     </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

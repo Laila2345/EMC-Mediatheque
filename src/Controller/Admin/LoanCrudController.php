@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Loan;
+use App\Twig\StatusExtension;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -48,7 +49,8 @@ class LoanCrudController extends AbstractCrudController
         yield DateTimeField::new('loanDate', 'Emprunté le');
         yield DateTimeField::new('dueDate', 'À rendre le');
         yield DateTimeField::new('returnDate', 'Rendu le');
-        yield TextField::new('status', 'Statut');
+        yield TextField::new('status', 'Statut')
+            ->formatValue(static fn (?string $value): string => (new StatusExtension())->label($value));
         yield IntegerField::new('renewalCount', 'Prolongations');
     }
 }

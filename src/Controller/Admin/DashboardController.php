@@ -17,6 +17,7 @@ use App\Controller\Admin\SubscriptionCrudController;
 use App\Controller\Admin\LoanCrudController;
 use App\Controller\Admin\ReservationCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
@@ -99,7 +100,17 @@ class DashboardController extends AbstractDashboardController
     public function configureDashboard(): Dashboard
     {
         return Dashboard::new()
-            ->setTitle('Reseau de mediatheques');
+            ->setTitle('Réseau des médiathèques')
+            ->setLocales(['fr']);
+    }
+
+    public function configureCrud(): Crud
+    {
+        // Valeurs vides affichées « — » plutôt que « Null », dates au format français.
+        return Crud::new()
+            ->overrideTemplate('label/null', 'admin/label/null.html.twig')
+            ->setDateFormat('dd/MM/yyyy')
+            ->setDateTimeFormat('dd/MM/yyyy HH:mm');
     }
 
     public function configureMenuItems(): iterable
@@ -107,17 +118,22 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkToDashboard('Tableau de bord', null);
 
         yield MenuItem::section('Catalogue');
-        yield MenuItem::linkTo(WorkCrudController::class, 'Oeuvres', null);
-        yield MenuItem::linkTo(EditionCrudController::class, 'Editions', null);
+        yield MenuItem::linkTo(WorkCrudController::class, 'Œuvres', null);
+        yield MenuItem::linkTo(EditionCrudController::class, 'Éditions', null);
         yield MenuItem::linkTo(CopyCrudController::class, 'Exemplaires', null);
 
-        yield MenuItem::section('Adherents');
+        yield MenuItem::section('Adhérents');
         yield MenuItem::linkTo(MemberCrudController::class, 'Membres', null);
         yield MenuItem::linkTo(SubscriptionCrudController::class, 'Abonnements', null);
 
         yield MenuItem::section('Circulation');
         yield MenuItem::linkToUrl('Emprunts au comptoir', null, '/bibliothecaire');
         yield MenuItem::linkTo(LoanCrudController::class, 'Emprunts', null);
-        yield MenuItem::linkTo(ReservationCrudController::class, 'Reservations', null);
+        yield MenuItem::linkTo(ReservationCrudController::class, 'Réservations', null);
+        yield MenuItem::linkToUrl('Amendes', null, '/bibliothecaire/amendes');
+        yield MenuItem::linkToUrl('Transferts entre sites', null, '/bibliothecaire/transferts');
+
+        yield MenuItem::section();
+        yield MenuItem::linkToUrl('Voir le site public', null, '/');
     }
 }

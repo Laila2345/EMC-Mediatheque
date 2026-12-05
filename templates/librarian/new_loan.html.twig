@@ -1,41 +1,40 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nouvel emprunt{% endblock %}
+{% block title %}Nouvel emprunt | Comptoir{% endblock %}
 
 {% block body %}
-<div class="container py-4" style="max-width: 640px">
-    <a href="{{ path('librarian_dashboard') }}" class="text-success fw-semibold">← Retour à l'espace bibliothécaire</a>
+<a href="{{ path('librarian_dashboard') }}" class="fw-semibold">← Retour au comptoir</a>
 
-    <h1 class="h2 mt-3 mb-1">Nouvel emprunt</h1>
-    <p class="text-muted">
-        Les règles sont vérifiées à l'enregistrement : abonnement valide, nombre maximal
-        d'emprunts, disponibilité de l'exemplaire et priorité aux réservations.
-    </p>
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-7">
+        <div class="panel">
+            <div class="panel-body p-4 p-md-5">
+                <span class="eyebrow">Comptoir</span>
+                <h1 class="page-title mb-2">Nouvel emprunt</h1>
+                <p class="muted">
+                    Les règles sont vérifiées à l'enregistrement : abonnement valide, nombre maximal
+                    d'emprunts, disponibilité de l'exemplaire et priorité aux réservations.
+                </p>
 
-    {% for type, messages in app.flashes %}
-        {% for message in messages %}
-            <div class="alert alert-{{ type }}" role="alert">{{ message }}</div>
-        {% endfor %}
-    {% endfor %}
+                <form method="post" class="mt-4">
+                    <input type="hidden" name="_token" value="{{ csrf_token('new_loan') }}">
 
-    <form method="post" class="card shadow-sm">
-        <div class="card-body">
-            <input type="hidden" name="_token" value="{{ csrf_token('new_loan') }}">
+                    <div class="mb-3">
+                        <label for="member_number" class="form-label">Numéro d'adhérent</label>
+                        <input type="text" class="form-control form-control-lg" id="member_number" name="member_number"
+                               value="{{ member_number }}" placeholder="Ex : ADH-00001" required autofocus>
+                    </div>
 
-            <div class="mb-3">
-                <label for="member_number" class="form-label fw-semibold">Numéro d'adhérent</label>
-                <input type="text" class="form-control" id="member_number" name="member_number"
-                       value="{{ member_number }}" placeholder="Ex : ADH-00001" required>
+                    <div class="mb-4">
+                        <label for="inventory_code" class="form-label">Code de l'exemplaire</label>
+                        <input type="text" class="form-control form-control-lg" id="inventory_code" name="inventory_code"
+                               value="{{ inventory_code }}" placeholder="Ex : EX-00012" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-main btn-lg w-100">Enregistrer l'emprunt</button>
+                </form>
             </div>
-
-            <div class="mb-3">
-                <label for="inventory_code" class="form-label fw-semibold">Code de l'exemplaire</label>
-                <input type="text" class="form-control" id="inventory_code" name="inventory_code"
-                       value="{{ inventory_code }}" placeholder="Code d'inventaire" required>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Enregistrer l'emprunt</button>
         </div>
-    </form>
+    </div>
 </div>
 {% endblock %}

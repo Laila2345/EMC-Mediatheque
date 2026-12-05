@@ -43,7 +43,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
     {
         $faker = Factory::create('fr_FR');
 
-        // 1. Les deux mÃƒÂ©diathÃƒÂ¨ques
+        // 1. Les deux médiathèques
         $site1 = (new LibrarySite())
             ->setCode('MED-AGA-01')
             ->setName('Médiathèque Centrale')
@@ -98,7 +98,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
             $contributors[] = $contributor;
         }
 
-        // 4. Ã…â€™uvres, ÃƒÂ©ditions et exemplaires
+        // 4. Œuvres, éditions et exemplaires
         $copies = [];
         $editions = [];
         $copyNumber = 1;
@@ -115,7 +115,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
 
             $manager->persist($work);
 
-            // Un ou deux contributeurs par Ã…â€œuvre
+            // Un ou deux contributeurs par œuvre
             $author = $faker->randomElement($contributors);
 
             $workContribution = (new WorkContributor())
@@ -127,7 +127,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
             $author->addWorkContribution($workContribution);
             $manager->persist($workContribution);
 
-            // Une ou deux ÃƒÂ©ditions par Ã…â€œuvre
+            // Une ou deux éditions par œuvre
             $editionCount = random_int(1, 2);
 
             for ($j = 0; $j < $editionCount; $j++) {
@@ -152,7 +152,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
                 $edition->addEditionContributor($editionContributor);
                 $manager->persist($editionContributor);
 
-                // Un ÃƒÂ  deux exemplaires par ÃƒÂ©dition
+                // Un à deux exemplaires par édition
                 $numberOfCopies = random_int(1, 2);
 
                 for ($k = 0; $k < $numberOfCopies; $k++) {
@@ -181,7 +181,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
             }
         }
 
-        // 5. AdhÃƒÂ©rents, comptes utilisateurs et abonnements
+        // 5. Adhérents, comptes utilisateurs et abonnements
         $memberPassword = $_ENV['DEMO_MEMBER_PASSWORD'] ?? $_SERVER['DEMO_MEMBER_PASSWORD'] ?? '';
         if ($memberPassword === '') {
             throw new \RuntimeException('DEMO_MEMBER_PASSWORD doit être définie dans .env.');
@@ -232,7 +232,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
             $members[] = $member;
         }
 
-        // 6. PrÃƒÂªts
+        // 6. Prêts
         shuffle($copies);
         $loanCopies = array_slice($copies, 0, 80);
 
@@ -241,21 +241,21 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
             $loan = new Loan();
 
             if ($index < 40) {
-                // PrÃƒÂªts retournÃƒÂ©s
+                // Prêts retournés
                 $loan->setLoanDate(new \DateTimeImmutable('-45 days'));
                 $loan->setDueDate(new \DateTimeImmutable('-15 days'));
                 $loan->setReturnDate(new \DateTimeImmutable('-5 days'));
                 $loan->setStatus('RETOURNE');
                 $copy->setStatus('DISPONIBLE');
             } elseif ($index < 65) {
-                // PrÃƒÂªts en cours
+                // Prêts en cours
                 $loan->setLoanDate(new \DateTimeImmutable('-5 days'));
                 $loan->setDueDate(new \DateTimeImmutable('+16 days'));
                 $loan->setReturnDate(null);
                 $loan->setStatus('EN_COURS');
                 $copy->setStatus('LOUE');
             } else {
-                // PrÃƒÂªts en retard
+                // Prêts en retard
                 $loan->setLoanDate(new \DateTimeImmutable('-25 days'));
                 $loan->setDueDate(new \DateTimeImmutable('-4 days'));
                 $loan->setReturnDate(null);
@@ -271,7 +271,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
             $copy->addLoan($loan);
             $manager->persist($loan);
 
-            // PÃƒÂ©nalitÃƒÂ©s sur certains prÃƒÂªts retournÃƒÂ©s en retard
+            // Pénalités sur certains prêts retournés en retard
             if ($index < 15) {
                 $fine = (new Fine())
                     ->setAmount('10.00')
@@ -286,7 +286,7 @@ class AppFixtures extends Fixture implements FixtureGroupInterface
             }
         }
 
-        // 7. RÃƒÂ©servations
+        // 7. Réservations
         for ($i = 0; $i < 20; $i++) {
             $edition = $faker->randomElement($editions);
 

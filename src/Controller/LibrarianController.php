@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Copy;
+use App\Entity\Fine;
 use App\Entity\Loan;
 use App\Entity\Member;
 use App\Entity\Reservation;
@@ -31,7 +32,8 @@ class LibrarianController extends AbstractController
         $overdueLoans = array_filter(
             $loans,
             static fn (Loan $loan): bool =>
-                $loan->getDueDate() !== null && $loan->getDueDate() < $today
+                $loan->getStatus() === 'EN_RETARD'
+                || ($loan->getDueDate() !== null && $loan->getDueDate() < $today)
         );
 
         $reservations = $em->getRepository(Reservation::class)->findBy(
@@ -46,6 +48,7 @@ class LibrarianController extends AbstractController
             'activeLoansCount' => count($loans),
             'overdueCount' => count($overdueLoans),
             'reservationsCount' => count($reservations),
+            'unpaidFinesCount' => $em->getRepository(Fine::class)->count(['status' => 'IMPAYEE']),
         ]);
     }
 
