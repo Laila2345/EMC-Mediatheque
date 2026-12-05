@@ -1,5 +1,6 @@
 services:
   app:
+    image: emc-mediatheque-app
     build:
       context: .
       dockerfile: docker/php/Dockerfile
@@ -20,6 +21,43 @@ services:
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
       DEMO_LIBRARIAN_PASSWORD: ${DEMO_LIBRARIAN_PASSWORD:-}
       DEMO_MEMBER_PASSWORD: ${DEMO_MEMBER_PASSWORD:-}
+      # Emails de réservation : capturés par Mailpit (http://localhost:8025) en développement.
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+
+  # Tâche planifiée : retards et réservations expirées, toutes les heures.
+  scheduler:
+    image: emc-mediatheque-app
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: emc-mediatheque-scheduler
+    # Même utilisateur qu'Apache, pour partager le cache Symfony sans conflit de droits.
+    user: www-data
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      app:
+        condition: service_started
+    environment:
+      DATABASE_URL: "mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-ChangeMe123}@database:3306/${MYSQL_DATABASE:-mediatheque}?serverVersion=8.0&charset=utf8mb4"
+      APP_ENV: dev
+      APP_SECRET: ${APP_SECRET:-dev_only_secret_change_me_in_env}
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        until [ -f vendor/autoload_runtime.php ]; do sleep 10; done
+        sleep 30
+        while true; do
+          php bin/console app:circulation:update --no-interaction || true
+          sleep 3600
+        done
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: emc-mediatheque-mailpit
+    ports:
+      - "8025:8025"
 
   database:
     image: mysql:${MYSQL_VERSION:-8.0}

@@ -18,6 +18,8 @@
         <!-- Dans Docker, compose.yaml passe APP_SECRET vide au conteneur, ce qui
              écrase la valeur de .env.test. Le secret est donc forcé ici pour les tests. -->
         <env name="APP_SECRET" value="phpunit-test-secret-not-for-production" force="true" />
+        <!-- Aucun email réellement envoyé pendant les tests. -->
+        <env name="MAILER_DSN" value="null://null" force="true" />
     </php>
 
     <testsuites>
