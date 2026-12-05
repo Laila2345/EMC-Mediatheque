@@ -57,6 +57,19 @@
                 <div class="mt-2 {{ available > 0 ? 'text-success' : 'text-danger' }}">
                     {{ available }} exemplaire(s) disponible(s)
                 </div>
+                {% if is_granted('ROLE_MEMBER') %}
+                    <form method="post" action="{{ path('app_member_reserve', {id: edition.id}) }}"
+                          class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                        <input type="hidden" name="_token" value="{{ csrf_token('reserve_' ~ edition.id) }}">
+                        <label class="small muted" for="pickup_{{ edition.id }}">Retrait à</label>
+                        <select class="form-select form-select-sm w-auto" id="pickup_{{ edition.id }}" name="pickup_site">
+                            {% for site in sites %}
+                                <option value="{{ site.id }}">{{ site.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-main">Réserver cette édition</button>
+                    </form>
+                {% endif %}
             </div>
         {% else %}
             <p class="muted">Aucune édition enregistrée.</p>

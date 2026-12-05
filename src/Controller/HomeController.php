@@ -2,8 +2,10 @@
 
 namespace App\Controller;
 
+use App\Entity\LibrarySite;
 use App\Entity\Work;
 use App\Repository\WorkRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,10 +46,11 @@ final class HomeController extends AbstractController
     }
 
     #[Route('/ouvrage/{id}', name: 'app_work_show', requirements: ['id' => '\d+'])]
-    public function show(Work $work): Response
+    public function show(Work $work, EntityManagerInterface $em): Response
     {
         return $this->render('home/show.html.twig', [
             'work' => $work,
+            'sites' => $em->getRepository(LibrarySite::class)->findBy(['isActive' => true], ['name' => 'ASC']),
         ]);
     }
 }

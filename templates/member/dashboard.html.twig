@@ -88,7 +88,7 @@
             {% else %}
                 <div class="table-responsive">
                     <table class="table align-middle">
-                        <thead><tr><th>Ouvrage</th><th>Date</th><th>Lieu de retrait</th><th>Statut</th><th>Expiration</th></tr></thead>
+                        <thead><tr><th>Ouvrage</th><th>Date</th><th>Lieu de retrait</th><th>Statut</th><th>Expiration</th><th></th></tr></thead>
                         <tbody>
                         {% for reservation in reservations %}
                             <tr>
@@ -97,6 +97,17 @@
                                 <td>{{ reservation.pickupSite ? reservation.pickupSite.name : '-' }}</td>
                                 <td><span class="badge bg-info text-dark">{{ reservation.status }}</span></td>
                                 <td>{{ reservation.expiresAt ? reservation.expiresAt|date('d/m/Y H:i') : '-' }}</td>
+                                <td>
+                                    {% if reservation.status in ['EN_ATTENTE', 'NOTIFIEE'] %}
+                                        <form method="post"
+                                              action="{{ path('app_member_cancel_reservation', {id: reservation.id}) }}"
+                                              onsubmit="return confirm('Annuler cette réservation ?');">
+                                            <input type="hidden" name="_token"
+                                                   value="{{ csrf_token('cancel_reservation_' ~ reservation.id) }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
                             </tr>
                         {% endfor %}
                         </tbody>
