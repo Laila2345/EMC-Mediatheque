@@ -4,6 +4,7 @@ namespace App\Tests\Service;
 
 use App\Entity\Copy;
 use App\Entity\Edition;
+use App\Entity\Fine;
 use App\Entity\LibrarySite;
 use App\Entity\Loan;
 use App\Entity\Member;
@@ -12,6 +13,7 @@ use App\Entity\Subscription;
 use App\Entity\SubscriptionPlan;
 use App\Service\LoanManager;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 
 class LoanManagerTest extends TestCase
@@ -490,5 +492,44 @@ public function testLoanCannotBeRenewedWhenCopyIsUnavailable(): void
 
         self::assertSame('RETOURNE', $loan->getStatus());
         self::assertSame('PERDU', $copy->getStatus());
+    }
+
+    public function testUnpaidFineCanBePaid(): void
+    {
+        $fine = (new Fine())->setAmount('4.50')->setStatus('IMPAYEE');
+        $date = new \DateTimeImmutable('2026-12-05 11:00:00');
+
+        $this->createManager()->payFine($fine, $date);
+
+        self::assertSame('PAYEE', $fine->getStatus());
+        self::assertEquals($date, $fine->getPaidAt());
+    }
+
+    public function testPaidFineCannotBePaidTwice(): void
+    {
+        $fine = (new Fine())->setAmount('4.50')->setStatus('PAYEE');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Cette amende est déjà réglée.');
+
+        $this->createManager()->payFine($fine);
+    }
+
+    public function testLoansPastTheirDueDateBecomeOverdue(): void
+    {
+        $late = (new Loan())->setStatus('EN_COURS')->setDueDate(new \DateTimeImmutable('2026-12-01'));
+        $dueToday = (new Loan())->setStatus('EN_COURS')->setDueDate(new \DateTimeImmutable('2026-12-05'));
+
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('findBy')->willReturn([$late, $dueToday]);
+
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repository);
+
+        $updated = (new LoanManager($em))->markOverdueLoans(new \DateTimeImmutable('2026-12-05 09:00:00'));
+
+        self::assertSame(1, $updated);
+        self::assertSame('EN_RETARD', $late->getStatus());
+        self::assertSame('EN_COURS', $dueToday->getStatus());
     }
 }

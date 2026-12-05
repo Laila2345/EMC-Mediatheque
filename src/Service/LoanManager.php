@@ -15,8 +15,10 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class LoanManager
 {
-    public function __construct(private EntityManagerInterface $em)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private ?ReservationNotifier $notifier = null,
+    ) {
     }
 
     private function getActiveSubscription(Member $member, \DateTimeImmutable $date): ?Subscription
@@ -212,7 +214,7 @@ class LoanManager
         ]);
 
         if ($availableCopies > 0) {
-            $this->notifyNextReservation($edition, $date);
+            $this->fillHolds($edition, $availableCopies, $date);
         }
 
         return $reservation;
@@ -303,6 +305,57 @@ class LoanManager
         return $loan;
     }
 
+    /**
+     * Met de côté autant d'exemplaires qu'il y en a de disponibles : les
+     * réservations en attente sont notifiées dans l'ordre d'arrivée, tant que
+     * le nombre de mises de côté en cours reste inférieur au nombre d'exemplaires
+     * disponibles.
+     */
+    private function fillHolds(Edition $edition, int $availableCopies, \DateTimeImmutable $date): void
+    {
+        $reservations = $edition->getReservations()->toArray();
+
+        usort($reservations, static fn (Reservation $a, Reservation $b): int =>
+            ($a->getCreatedAt()?->getTimestamp() ?? 0) <=> ($b->getCreatedAt()?->getTimestamp() ?? 0));
+
+        $activeHolds = 0;
+
+        foreach ($reservations as $reservation) {
+            if ($reservation->getStatus() !== 'NOTIFIEE') {
+                continue;
+            }
+
+            if ($reservation->getExpiresAt() !== null && $reservation->getExpiresAt() <= $date) {
+                $reservation->setStatus('EXPIREE');
+            } else {
+                $activeHolds++;
+            }
+        }
+
+        $notified = [];
+
+        foreach ($reservations as $reservation) {
+            if ($activeHolds >= $availableCopies) {
+                break;
+            }
+
+            if ($reservation->getStatus() === 'EN_ATTENTE') {
+                $reservation
+                    ->setStatus('NOTIFIEE')
+                    ->setNotifiedAt($date)
+                    ->setExpiresAt($date->modify('+48 hours'));
+                $notified[] = $reservation;
+                $activeHolds++;
+            }
+        }
+
+        $this->em->flush();
+
+        foreach ($notified as $reservation) {
+            $this->notifier?->notifyAvailable($reservation);
+        }
+    }
+
     public function notifyNextReservation(Edition $edition, ?\DateTimeImmutable $date = null): ?Reservation
     {
         $date ??= new \DateTimeImmutable();
@@ -339,6 +392,7 @@ class LoanManager
                     ->setExpiresAt($date->modify('+48 hours'));
 
                 $this->em->flush();
+                $this->notifier?->notifyAvailable($reservation);
 
                 return $reservation;
             }
@@ -439,5 +493,92 @@ class LoanManager
         $this->em->flush();
 
         return $copy;
+    }
+
+    /**
+     * Encaissement d'une amende au comptoir.
+     */
+    public function payFine(Fine $fine, ?\DateTimeImmutable $date = null): Fine
+    {
+        $date ??= new \DateTimeImmutable();
+
+        if ($fine->getStatus() !== 'IMPAYEE') {
+            throw new \LogicException('Cette amende est déjà réglée.');
+        }
+
+        $fine->setStatus('PAYEE');
+        $fine->setPaidAt($date);
+        $this->em->flush();
+
+        return $fine;
+    }
+
+    /**
+     * Tâche quotidienne : les emprunts dont la date limite est passée passent
+     * « en retard ». Renvoie le nombre d'emprunts mis à jour.
+     */
+    public function markOverdueLoans(?\DateTimeImmutable $date = null): int
+    {
+        $today = ($date ?? new \DateTimeImmutable())->setTime(0, 0);
+        $updated = 0;
+
+        foreach ($this->em->getRepository(Loan::class)->findBy(['status' => 'EN_COURS']) as $loan) {
+            if ($loan->getDueDate() !== null && $loan->getDueDate()->setTime(0, 0) < $today) {
+                $loan->setStatus('EN_RETARD');
+                $updated++;
+            }
+        }
+
+        $this->em->flush();
+
+        return $updated;
+    }
+
+    /**
+     * Tâche planifiée : les mises de côté de 48 h dépassées expirent, et chaque
+     * exemplaire disponible est proposé au réservant suivant de la file.
+     * Renvoie le nombre de réservations expirées.
+     */
+    public function expireHolds(?\DateTimeImmutable $date = null): int
+    {
+        $date ??= new \DateTimeImmutable();
+        $expired = 0;
+        $editions = [];
+
+        foreach ($this->em->getRepository(Reservation::class)->findBy(['status' => 'NOTIFIEE']) as $reservation) {
+            if ($reservation->getExpiresAt() !== null && $reservation->getExpiresAt() <= $date) {
+                $reservation->setStatus('EXPIREE');
+                $expired++;
+
+                $edition = $reservation->getEdition();
+                if ($edition !== null) {
+                    $editions[spl_object_id($edition)] = $edition;
+                }
+            }
+        }
+
+        $this->em->flush();
+
+        // Les éditions qui ont une file d'attente sont aussi vérifiées : un exemplaire
+        // redevenu disponible (retour, transfert reçu) est ainsi toujours proposé.
+        foreach ($this->em->getRepository(Reservation::class)->findBy(['status' => 'EN_ATTENTE']) as $waiting) {
+            $edition = $waiting->getEdition();
+            if ($edition !== null) {
+                $editions[spl_object_id($edition)] = $edition;
+            }
+        }
+
+        foreach ($editions as $edition) {
+            $available = $this->em->getRepository(Copy::class)->count([
+                'edition' => $edition,
+                'status' => 'DISPONIBLE',
+            ]);
+
+            if ($available > 0) {
+                $this->fillHolds($edition, $available, $date);
+            }
+        }
+
+        return $expired;
     }
 }

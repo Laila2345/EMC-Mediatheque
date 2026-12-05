@@ -9,6 +9,7 @@ use App\Entity\Member;
 use App\Entity\Reservation;
 use App\Entity\Subscription;
 use App\Entity\SubscriptionPlan;
+use App\Entity\User;
 use App\Entity\Work;
 use App\Service\LoanManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -121,6 +122,88 @@ class ReservationQueueTest extends KernelTestCase
         $loan = $this->manager->createLoan($memberC, $copy, new \DateTimeImmutable('2026-12-02 10:00:00'));
 
         self::assertSame('EN_COURS', $loan->getStatus());
+    }
+
+    /**
+     * Deux exemplaires disponibles : les deux premiers de la file sont servis,
+     * pas seulement le premier.
+     */
+    public function testEveryAvailableCopyIsSetAsideInQueueOrder(): void
+    {
+        [$site, $edition, $copy, $plan] = $this->createCatalogue();
+        $secondCopy = (new Copy())
+            ->setInventorycode('INV-QUEUE-0002')
+            ->setStatus('DISPONIBLE')
+            ->setPhysicalCondition('BON')
+            ->setEdition($edition)
+            ->setLibrarySite($site);
+        $edition->addCopy($secondCopy);
+        $this->em->persist($secondCopy);
+
+        $memberX = $this->createMember('ADH-QUEUE-X', $plan);
+        $memberD = $this->createMember('ADH-QUEUE-D', $plan);
+        $olderWaiting = (new Reservation())
+            ->setCreatedAt(new \DateTimeImmutable('2026-11-20 10:00:00'))
+            ->setStatus('EN_ATTENTE')
+            ->setMember($memberX)
+            ->setEdition($edition)
+            ->setPickupSite($site);
+        $edition->addReservation($olderWaiting);
+        $this->em->persist($olderWaiting);
+        $this->em->flush();
+
+        $reservationD = $this->manager->reserve($memberD, $edition, $site, new \DateTimeImmutable('2026-12-05 10:00:00'));
+
+        self::assertSame('NOTIFIEE', $olderWaiting->getStatus());
+        self::assertSame('NOTIFIEE', $reservationD->getStatus());
+    }
+
+    /**
+     * Tâche planifiée : une mise de côté expirée est libérée, le réservant
+     * suivant est notifié et reçoit un email.
+     */
+    public function testExpiredHoldIsReleasedAndNextMemberIsEmailed(): void
+    {
+        [$site, $edition, , $plan] = $this->createCatalogue();
+        $memberB = $this->createMember('ADH-QUEUE-B', $plan);
+        $memberC = $this->createMember('ADH-QUEUE-C', $plan);
+
+        $userC = (new User())
+            ->setEmail('adherent.c@example.com')
+            ->setRoles(['ROLE_MEMBER'])
+            ->setPassword('inutilise')
+            ->setMember($memberC);
+        $this->em->persist($userC);
+
+        $holdB = (new Reservation())
+            ->setCreatedAt(new \DateTimeImmutable('2026-11-28 10:00:00'))
+            ->setStatus('NOTIFIEE')
+            ->setNotifiedAt(new \DateTimeImmutable('2026-11-29 10:00:00'))
+            ->setExpiresAt(new \DateTimeImmutable('2026-12-01 10:00:00'))
+            ->setMember($memberB)
+            ->setEdition($edition)
+            ->setPickupSite($site);
+        $waitingC = (new Reservation())
+            ->setCreatedAt(new \DateTimeImmutable('2026-11-30 10:00:00'))
+            ->setStatus('EN_ATTENTE')
+            ->setMember($memberC)
+            ->setEdition($edition)
+            ->setPickupSite($site);
+        $edition->addReservation($holdB);
+        $edition->addReservation($waitingC);
+        $this->em->persist($holdB);
+        $this->em->persist($waitingC);
+        $this->em->flush();
+
+        /** @var LoanManager $manager */
+        $manager = self::getContainer()->get(LoanManager::class);
+        $expired = $manager->expireHolds(new \DateTimeImmutable('2026-12-02 10:00:00'));
+
+        self::assertSame(1, $expired);
+        self::assertSame('EXPIREE', $holdB->getStatus());
+        self::assertSame('NOTIFIEE', $waitingC->getStatus());
+        self::assertEmailCount(1);
+        self::assertEmailAddressContains(self::getMailerMessage(), 'To', 'adherent.c@example.com');
     }
 
     /**
